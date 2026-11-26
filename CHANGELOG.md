@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Improvements
+
+- Add Spanish (es) locale ([#857](https://github.com/django-commons/django-auditlog/issues/857))
+
 ## 3.4.2 (2026-11-08)
 
 #### Improvements
