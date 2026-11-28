@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Fixes
+
+- Fix `NodeNotFoundError` when `contenttypes` migrations are disabled via `MIGRATION_MODULES` ([#519](https://github.com/django-commons/django-auditlog/issues/519))
+
 ## 3.4.2 (2026-11-08)
 
 #### Improvements
