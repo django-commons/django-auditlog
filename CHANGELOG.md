@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Fixes
+
+- Fix `set_actor` contexts entered at the same time sharing a signal `dispatch_uid`, which disconnected the other context's receiver and dropped its actor ([#862](https://github.com/django-commons/django-auditlog/issues/862))
+
 ## 3.4.2 (2026-11-08)
 
 #### Improvements
