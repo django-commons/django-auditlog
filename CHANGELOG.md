@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Improvements
+
+- Add opt-in `update_with_log()` and `bulk_update_with_log()` helpers in `auditlog.bulk` that log `QuerySet.update()` and `bulk_update()` ([#866](https://github.com/django-commons/django-auditlog/issues/866))
+
 ## 3.4.2 (2026-11-08)
 
 #### Improvements
