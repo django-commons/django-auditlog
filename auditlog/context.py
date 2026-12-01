@@ -1,5 +1,5 @@
 import contextlib
-import time
+import uuid
 from contextvars import ContextVar
 from functools import partial
 
@@ -31,7 +31,7 @@ def call_context_manager(context_data):
     """Connect a signal receiver with current user attached."""
     LogEntry = get_logentry_model()
     # Initialize thread local storage
-    context_data["signal_duid"] = ("set_actor", time.time())
+    context_data["signal_duid"] = ("set_actor", uuid.uuid4())
     auditlog_value.set(context_data)
 
     # Connect signal for automatic logging

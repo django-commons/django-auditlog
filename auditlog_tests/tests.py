@@ -2,6 +2,7 @@ import datetime
 import itertools
 import json
 import random
+import threading
 import warnings
 from datetime import timezone
 from unittest import mock, skipIf
@@ -708,6 +709,42 @@ class MiddlewareTest(TestCase):
                 msg=f"Remote port is {remote_port}",
             )
             self.assertIsNone(history.actor, msg="Actor is `None` for anonymous user")
+
+    def test_set_actor_concurrent_contexts_started_at_same_time(self):
+        """
+        A request keeps its actor when another request that entered `set_actor`
+        at the same instant finishes first.
+        """
+        other_user = User(username="other")
+        first_entered = threading.Event()
+        second_entered = threading.Event()
+        first_exited = threading.Event()
+        log_entry = LogEntry()
+
+        def first_request():
+            with set_actor(self.user):
+                first_entered.set()
+                second_entered.wait(5)
+            first_exited.set()
+
+        def second_request():
+            first_entered.wait(5)
+            with set_actor(other_user):
+                second_entered.set()
+                first_exited.wait(5)
+                pre_save.send(sender=LogEntry, instance=log_entry)
+
+        with patch("time.time", return_value=1.0):
+            threads = [
+                threading.Thread(target=first_request),
+                threading.Thread(target=second_request),
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(5)
+
+        self.assertEqual(log_entry.actor, other_user)
 
     def test_get_actor(self):
         params = [
