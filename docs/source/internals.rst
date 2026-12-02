@@ -43,6 +43,12 @@ and after any Auditlog record is written from a ``create``, ``update``,
 
 .. versionadded:: 3.0.0
 
+Bulk updates
+------------
+
+.. automodule:: auditlog.bulk
+    :members: update_with_log, bulk_update_with_log
+
 Calculating changes
 -------------------
 

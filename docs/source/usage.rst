@@ -543,6 +543,29 @@ corrupt data::
 .. versionadded:: 2.2.0
 
 
+Bulk updates
+------------
+
+``QuerySet.update()`` and ``bulk_update()`` run without model signals, so they are not logged. To log them, use
+the helpers in ``auditlog.bulk`` instead. They run the same operation and write one ``UPDATE`` log entry for every
+row that changed, like ``save()`` would::
+
+    from auditlog.bulk import bulk_update_with_log, update_with_log
+
+    # Instead of Order.objects.filter(warehouse=old).update(warehouse=new)
+    update_with_log(Order.objects.filter(warehouse=old), warehouse=new)
+
+    # Instead of Order.objects.bulk_update(orders, ["status"])
+    bulk_update_with_log(orders, ["status"])
+
+Both helpers read the affected rows before and after the change, inside one transaction, so the log holds the values
+the database stored, including the result of expressions like ``F("count") + 1``. The actor, ``disable_auditlog()``
+and the ``pre_log`` and ``post_log`` signals work as they do for ``save()``. Each changed row costs one insert into
+the log table, and unregistered models are updated without logging. The transaction does not lock the table, so a row
+that starts to match the queryset between the first read and the update is updated without an entry.
+
+.. versionadded:: 3.5.0
+
 Object history
 --------------
 
