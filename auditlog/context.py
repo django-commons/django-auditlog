@@ -1,5 +1,5 @@
 import contextlib
-import time
+import uuid
 from contextvars import ContextVar
 from functools import partial
 
@@ -30,9 +30,10 @@ def set_extra_data(context_data):
 def call_context_manager(context_data):
     """Connect a signal receiver with current user attached."""
     LogEntry = get_logentry_model()
-    # Initialize thread local storage
-    context_data["signal_duid"] = ("set_actor", time.time())
-    auditlog_value.set(context_data)
+    # Use a unique id per context, so nested and concurrent contexts never
+    # share a receiver or disconnect each other's receiver.
+    context_data["signal_duid"] = ("set_actor", uuid.uuid4())
+    token = auditlog_value.set(context_data)
 
     # Connect signal for automatic logging
     set_extra_data = partial(
@@ -49,12 +50,11 @@ def call_context_manager(context_data):
     try:
         yield
     finally:
+        pre_save.disconnect(sender=LogEntry, dispatch_uid=context_data["signal_duid"])
         try:
-            auditlog = auditlog_value.get()
-        except LookupError:
+            auditlog_value.reset(token)
+        except (LookupError, ValueError):
             pass
-        else:
-            pre_save.disconnect(sender=LogEntry, dispatch_uid=auditlog["signal_duid"])
 
 
 def _set_actor(auditlog, instance, sender):
