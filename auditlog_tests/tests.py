@@ -724,6 +724,30 @@ class MiddlewareTest(TestCase):
                 self.assertEqual(self.middleware._get_actor(request), actor)
 
 
+class SetActorContextTest(TestCase):
+    def setUp(self):
+        self.outer_actor = get_user_model().objects.create(username="outer_actor")
+        self.inner_actor = get_user_model().objects.create(username="inner_actor")
+
+    def test_outer_actor_is_kept_after_a_nested_context_exits(self):
+        with set_actor(self.outer_actor):
+            with set_actor(self.inner_actor):
+                inner_log_entry = SimpleModel.objects.create(text="inner").history.get()
+            self.assertEqual(inner_log_entry.actor, self.inner_actor)
+
+            outer_log_entry = SimpleModel.objects.create(text="outer").history.get()
+            self.assertEqual(outer_log_entry.actor, self.outer_actor)
+
+    def test_receiver_is_disconnected_when_a_nested_context_exits(self):
+        receiver_count = len(pre_save.receivers)
+
+        with set_actor(self.outer_actor):  # noqa: SIM117
+            with set_actor(self.inner_actor):
+                pass
+
+        self.assertEqual(len(pre_save.receivers), receiver_count)
+
+
 class SimpleIncludeModelTest(TestCase):
     """Log only changes in include_fields"""
 
