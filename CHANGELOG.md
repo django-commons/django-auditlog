@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Fixes
+
+- Exclude `sessions.Session` from `AUDITLOG_INCLUDE_ALL_MODELS`
+
 ## 3.4.2 (2026-11-08)
 
 #### Improvements
