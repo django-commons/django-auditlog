@@ -6,6 +6,12 @@
 
 - Nested `set_actor` / `set_extra_data` no longer leak `pre_save` receivers or overwrite the outer context ([#846](https://github.com/django-commons/django-auditlog/issues/846))
 
+## 3.4.3 (2026-12-13)
+
+#### Fixes
+
+- Exclude `sessions.Session` from `AUDITLOG_INCLUDE_ALL_MODELS`
+
 ## 3.4.2 (2026-11-08)
 
 #### Improvements
