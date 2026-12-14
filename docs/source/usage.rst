@@ -234,7 +234,20 @@ You can use this setting to register all your models:
 
     AUDITLOG_INCLUDE_ALL_MODELS=True
 
+Django's ``sessions.Session`` is excluded by default because its primary key is the session key.
+Including it explicitly in ``AUDITLOG_INCLUDE_TRACKING_MODELS`` logs session keys in plain text.
+
+.. warning::
+
+    This setting also registers models from third-party apps.
+    ``AUDITLOG_MASK_TRACKING_FIELDS`` doesn't mask the primary key stored in
+    ``object_pk`` or the string representation stored in ``object_repr``.
+    If either contains credentials, exclude the model using ``AUDITLOG_EXCLUDE_TRACKING_MODELS``.
+
 .. versionadded:: 2.1.0
+
+.. versionchanged:: 3.4.3
+    ``sessions.Session`` is now excluded from automatic registration.
 
 **AUDITLOG_EXCLUDE_TRACKING_FIELDS**
 
@@ -290,8 +303,12 @@ This setting will be applied only when ``AUDITLOG_INCLUDE_ALL_MODELS`` is `True`
 
 **AUDITLOG_EXCLUDE_TRACKING_MODELS**
 
-You can use this setting to exclude models in registration process.
-It will be considered when ``AUDITLOG_INCLUDE_ALL_MODELS`` is `True`.
+Use this setting to exclude apps or models from automatic registration when
+``AUDITLOG_INCLUDE_ALL_MODELS`` is ``True``.
+For example, exclude Django REST framework's ``authtoken.Token``
+model, which uses the API token as its primary key.
+Models registered explicitly, through ``AUDITLOG_INCLUDE_TRACKING_MODELS`` or
+``auditlog.register()``, are still tracked.
 
 .. code-block:: python
 
