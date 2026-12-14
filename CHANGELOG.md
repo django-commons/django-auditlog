@@ -6,6 +6,12 @@
 
 - Fix the actor being lost after a nested `set_actor()` context exits, and give each context its own signal receiver id ([#862](https://github.com/django-commons/django-auditlog/issues/862))
 
+## 3.4.3 (2026-12-13)
+
+#### Fixes
+
+- Exclude `sessions.Session` from `AUDITLOG_INCLUDE_ALL_MODELS`
+
 ## 3.4.2 (2026-11-08)
 
 #### Improvements
