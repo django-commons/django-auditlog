@@ -461,13 +461,25 @@ class ManyRelatedModelTest(TestCase):
         )
         self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 1)
 
-    def test_related_add_from_other_side(self):
-        self.related.related.add(self.obj)
+    def assert_related_change(self, owner, operation):
+        entry = owner.history.get(action=LogEntry.Action.UPDATE)
         self.assertEqual(
-            LogEntry.objects.get_for_objects(self.obj.related.all()).first(),
-            self.related.history.first(),
+            entry.changes,
+            {
+                "related": {
+                    "type": "m2m",
+                    "operation": operation,
+                    "objects": [smart_str(self.related)],
+                }
+            },
         )
-        self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 1)
+
+    def test_related_add_from_other_side(self):
+        self.related.related.add(self.obj, self.recursive)
+        self.assert_related_change(self.obj, "add")
+        self.assert_related_change(self.recursive, "add")
+        self.assertFalse(self.related.history.exists())
+        self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 2)
 
     def test_related_remove_from_first_side(self):
         self.obj.related.add(self.related)
@@ -475,9 +487,11 @@ class ManyRelatedModelTest(TestCase):
         self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 2)
 
     def test_related_remove_from_other_side(self):
-        self.related.related.add(self.obj)
-        self.related.related.remove(self.obj)
-        self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 2)
+        with disable_auditlog():
+            self.obj.related.add(self.related)
+        self.related.related.remove(self.obj, self.recursive)
+        self.assert_related_change(self.obj, "delete")
+        self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 1)
 
     def test_related_clear_from_first_side(self):
         self.obj.related.add(self.related)
@@ -485,9 +499,57 @@ class ManyRelatedModelTest(TestCase):
         self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 2)
 
     def test_related_clear_from_other_side(self):
-        self.related.related.add(self.obj)
+        with disable_auditlog():
+            self.obj.related.add(self.related)
         self.related.related.clear()
-        self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 2)
+        self.assert_related_change(self.obj, "delete")
+        self.related.related.clear()
+        self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 1)
+
+    def test_related_change_with_default_reverse_name(self):
+        self.obj_reusable_related.modelforreusablethroughmodel_set.add(
+            self.obj_reusable
+        )
+        entry = self.obj_reusable.history.get()
+        self.assertEqual(
+            entry.changes["related"]["objects"], [smart_str(self.obj_reusable_related)]
+        )
+
+    def test_registered_reverse_accessor(self):
+        registry = AuditlogModelRegistry(create=False, update=False, delete=False)
+        registry.register(SimpleModel, m2m_fields={"automanyrelatedmodel_set"})
+        self.addCleanup(registry.unregister, SimpleModel)
+        owner = SimpleModel.objects.create()
+        other = AutoManyRelatedModel.objects.create()
+        other.related.add(owner)
+        entry = owner.history.get(action=LogEntry.Action.UPDATE)
+        self.assertEqual(
+            entry.changes["automanyrelatedmodel_set"]["objects"], [smart_str(other)]
+        )
+
+    @override_settings(AUDITLOG_USE_BASE_MANAGER=True)
+    def test_clear_does_not_log_links_kept_by_default_manager(self):
+        registry = AuditlogModelRegistry(create=False, update=False, delete=False)
+        registry.register(SwappedManagerModel, m2m_fields={"m2m_related"})
+        self.addCleanup(registry.unregister, SwappedManagerModel)
+        visible = SwappedManagerModel.objects.create(name="Visible")
+        hidden = SwappedManagerModel.objects.create(name="Hidden", is_secret=True)
+        related = SecretM2MModel.objects.create(name="Related")
+        with disable_auditlog():
+            related.m2m_related.add(visible, hidden)
+
+        related.m2m_related.clear()
+
+        self.assertTrue(hidden.m2m_related.filter(pk=related.pk).exists())
+        entry = LogEntry.objects.get_for_object(visible).get(
+            action=LogEntry.Action.UPDATE
+        )
+        self.assertEqual(entry.changes["m2m_related"]["operation"], "delete")
+        self.assertFalse(
+            LogEntry.objects.get_for_object(hidden)
+            .filter(action=LogEntry.Action.UPDATE)
+            .exists()
+        )
 
     def test_additional_data(self):
         self.obj.related.add(self.related)
@@ -498,17 +560,7 @@ class ManyRelatedModelTest(TestCase):
 
     def test_changes(self):
         self.obj.related.add(self.related)
-        log_entry = self.obj.history.first()
-        self.assertEqual(
-            log_entry.changes,
-            {
-                "related": {
-                    "type": "m2m",
-                    "operation": "add",
-                    "objects": [smart_str(self.related)],
-                }
-            },
-        )
+        self.assert_related_change(self.obj, "add")
 
     def test_changes_str(self):
         self.obj.related.add(self.related)

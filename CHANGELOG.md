@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Fixes
+
+- Record many-to-many changes on each affected instance of the registered model when editing from the other side of the relationship ([#665](https://github.com/django-commons/django-auditlog/issues/665), [#632](https://github.com/django-commons/django-auditlog/issues/632))
+
 ## 3.4.3 (2026-12-13)
 
 #### Fixes
