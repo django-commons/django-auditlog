@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Improvements
+
+- Add `AUDITLOG_ADMIN_SEARCH_FIELDS` setting to change or disable the log entry admin search fields ([#816](https://github.com/django-commons/django-auditlog/issues/816))
+
 ## 3.4.3 (2026-12-13)
 
 #### Fixes
