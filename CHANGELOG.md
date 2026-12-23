@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Improvements
+
+- Avoid fetching the object twice in `LogAccessMixin` ([#693](https://github.com/django-commons/django-auditlog/issues/693))
+
 ## 3.4.3 (2026-12-13)
 
 #### Fixes
