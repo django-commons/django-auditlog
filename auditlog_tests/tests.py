@@ -3319,3 +3319,84 @@ class GetLogEntryModelTest(TestCase):
             # Restore the original setting
             if original_value is not None:
                 settings.AUDITLOG_LOGENTRY_MODEL = original_value
+
+
+class ObjectReprFieldTest(TestCase):
+    """Test object_repr_field option on auditlog.register."""
+
+    def tearDown(self):
+        auditlog.unregister(SimpleModel)
+        auditlog.register(SimpleModel)
+        auditlog.unregister(ManyRelatedModel)
+        super().tearDown()
+
+    def test_default_uses_str_representation(self):
+        obj = SimpleModel.objects.create(text="sensitive email@example.com")
+        entry = LogEntry.objects.get_for_object(obj).get(action=LogEntry.Action.CREATE)
+        self.assertEqual(entry.object_repr, "sensitive email@example.com")
+
+    def test_object_repr_field_on_create_update_delete(self):
+        auditlog.unregister(SimpleModel)
+        auditlog.register(SimpleModel, object_repr_field="pk")
+
+        obj = SimpleModel.objects.create(text="secret@example.com")
+        create_entry = LogEntry.objects.get_for_object(obj).get(
+            action=LogEntry.Action.CREATE
+        )
+        self.assertEqual(create_entry.object_repr, str(obj.pk))
+
+        obj.text = "updated@example.com"
+        obj.save()
+        update_entry = LogEntry.objects.get_for_object(obj).get(
+            action=LogEntry.Action.UPDATE
+        )
+        self.assertEqual(update_entry.object_repr, str(obj.pk))
+
+        pk = obj.pk
+        obj.delete()
+        delete_entry = (
+            LogEntry.objects.get_for_model(SimpleModel)
+            .filter(object_id=pk)
+            .get(action=LogEntry.Action.DELETE)
+        )
+        self.assertEqual(delete_entry.object_repr, str(pk))
+
+    def test_object_repr_field_on_m2m_changes(self):
+        auditlog.register(
+            ManyRelatedModel, m2m_fields={"related"}, object_repr_field="pk"
+        )
+        obj = ManyRelatedModel.objects.create()
+        other = ManyRelatedOtherModel.objects.create()
+        obj.related.add(other)
+
+        entry = (
+            LogEntry.objects.get_for_object(obj)
+            .filter(action=LogEntry.Action.UPDATE)
+            .latest("id")
+        )
+        self.assertEqual(entry.object_repr, str(obj.pk))
+
+    def test_explicit_object_repr_override_wins(self):
+        auditlog.unregister(SimpleModel)
+        auditlog.register(SimpleModel, object_repr_field="pk")
+
+        obj = SimpleModel.objects.create(text="secret@example.com")
+        entry = LogEntry.objects.log_create(
+            obj, force_log=True, action=LogEntry.Action.UPDATE, object_repr="custom"
+        )
+        self.assertEqual(entry.object_repr, "custom")
+
+    def test_missing_object_repr_field_falls_back_to_default(self):
+        auditlog.unregister(SimpleModel)
+        auditlog.register(SimpleModel, object_repr_field="nonexistent_attr")
+
+        obj = SimpleModel.objects.create(text="secret@example.com")
+        entry = LogEntry.objects.get_for_object(obj).get(action=LogEntry.Action.CREATE)
+        self.assertEqual(entry.object_repr, DEFAULT_OBJECT_REPR)
+
+    def test_invalid_object_repr_field_raises_registration_error(self):
+        auditlog.unregister(SimpleModel)
+        for bad_value in ("", 123, ["pk"]):
+            with self.subTest(bad_value=bad_value):
+                with self.assertRaises(AuditLogRegistrationError):
+                    auditlog.register(SimpleModel, object_repr_field=bad_value)

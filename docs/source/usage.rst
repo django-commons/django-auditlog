@@ -167,6 +167,18 @@ the first half of the string with asterisks.
 
     Masking fields
 
+**Custom object representation**
+
+By default, ``LogEntry.object_repr`` is populated using ``str(instance)``. If a model's ``__str__`` method includes personal data (such as an email address or full name), you can pass ``object_repr_field`` to ``auditlog.register()`` to specify an alternative field or attribute name to use instead::
+
+    auditlog.register(
+        MyModel,
+        mask_fields=['email'],
+        object_repr_field='pk',
+    )
+
+If the configured attribute cannot be accessed on an instance, ``LogEntry.object_repr`` falls back to ``DEFAULT_OBJECT_REPR``. Passing an explicit ``object_repr`` keyword argument to ``LogEntry.objects.log_create()`` or ``LogEntry.objects.log_m2m_changes()`` still takes precedence.
+
 **Many-to-many fields**
 
 Changes to many-to-many fields are not tracked by default. If you want to enable tracking of a many-to-many field on a model, pass ``m2m_fields`` to the ``register`` method:
