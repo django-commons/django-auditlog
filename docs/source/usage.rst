@@ -153,6 +153,19 @@ The masking function priority is as follows:
 If ``mask_callable`` is not specified and no global default is configured, the default masking function will be used which masks
 the first half of the string with asterisks.
 
+Custom object representation
+****************************
+
+By default, ``LogEntry.object_repr`` is populated using ``str(instance)``. If a model's ``__str__`` method includes personal data (such as an email address or full name), you can pass ``object_repr_field`` to ``auditlog.register()`` to specify an alternative field or attribute name to use instead::
+
+    auditlog.register(
+        MyModel,
+        mask_fields=['email'],
+        object_repr_field='pk',
+    )
+
+If the configured attribute cannot be accessed on an instance, ``LogEntry.object_repr`` falls back to ``DEFAULT_OBJECT_REPR``. Passing an explicit ``object_repr`` keyword argument to ``LogEntry.objects.log_create()`` or ``LogEntry.objects.log_m2m_changes()`` still takes precedence.
+
 Log other events
 ----------------
 

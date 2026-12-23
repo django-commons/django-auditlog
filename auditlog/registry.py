@@ -76,6 +76,7 @@ class AuditlogModelRegistry:
         serialize_data: bool = False,
         serialize_kwargs: dict[str, Any] | None = None,
         serialize_auditlog_fields_only: bool = False,
+        object_repr_field: str | None = None,
     ):
         """
         Register a model with auditlog. Auditlog will then track mutations on this model's instances.
@@ -91,6 +92,8 @@ class AuditlogModelRegistry:
         :param serialize_data: Option to include a dictionary of the objects state in the auditlog.
         :param serialize_kwargs: Optional kwargs to pass to Django serializer
         :param serialize_auditlog_fields_only: Only fields being considered in changes will be serialized.
+        :param object_repr_field: Optional attribute/field name used to populate LogEntry.object_repr
+                                  instead of calling str(instance).
         """
 
         if include_fields is None:
@@ -110,6 +113,13 @@ class AuditlogModelRegistry:
             raise AuditLogRegistrationError(
                 "Serializer options were given but the 'serialize_data' option is not "
                 "set. Did you forget to set serialized_data to True?"
+            )
+
+        if object_repr_field is not None and (
+            not isinstance(object_repr_field, str) or not object_repr_field
+        ):
+            raise AuditLogRegistrationError(
+                "'object_repr_field' must be a non-empty string."
             )
 
         for fld in settings.AUDITLOG_EXCLUDE_TRACKING_FIELDS:
@@ -133,6 +143,7 @@ class AuditlogModelRegistry:
                 "serialize_data": serialize_data,
                 "serialize_kwargs": serialize_kwargs,
                 "serialize_auditlog_fields_only": serialize_auditlog_fields_only,
+                "object_repr_field": object_repr_field,
             }
             self._connect_signals(cls)
 
@@ -182,6 +193,7 @@ class AuditlogModelRegistry:
             "mapping_fields": dict(self._registry[model]["mapping_fields"]),
             "mask_fields": list(self._registry[model]["mask_fields"]),
             "mask_callable": self._registry[model]["mask_callable"],
+            "object_repr_field": self._registry[model]["object_repr_field"],
         }
 
     def get_serialize_options(self, model: ModelBase):
