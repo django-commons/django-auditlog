@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Fixes
+
+- Include serialized data on many-to-many changes when serialization is enabled (#518).
+
 ## 3.4.3 (2026-12-13)
 
 #### Fixes

@@ -455,11 +455,27 @@ class ManyRelatedModelTest(TestCase):
 
     def test_related_add_from_first_side(self):
         self.obj.related.add(self.related)
+        self.assertIsNone(self.obj.history.first().serialized_data)
         self.assertEqual(
             LogEntry.objects.get_for_objects(self.obj.related.all()).first(),
             self.related.history.first(),
         )
         self.assertEqual(LogEntry.objects.count(), self.base_log_entry_count + 1)
+
+    def test_serializes_related_changes_when_configured(self):
+        auditlog.unregister(ManyRelatedModel)
+        self.addCleanup(auditlog.register, ManyRelatedModel)
+        auditlog.register(ManyRelatedModel, serialize_data=True)
+        self.addCleanup(auditlog.unregister, ManyRelatedModel)
+
+        self.obj.related.add(self.related)
+        added = self.obj.history.first()
+        self.assertIsNotNone(added.serialized_data)
+        self.assertEqual(added.serialized_data["fields"]["related"], [self.related.pk])
+
+        self.obj.related.remove(self.related)
+        removed = self.obj.history.first()
+        self.assertEqual(removed.serialized_data["fields"]["related"], [])
 
     def test_related_add_from_other_side(self):
         self.related.related.add(self.obj)
