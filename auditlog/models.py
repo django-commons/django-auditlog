@@ -482,26 +482,17 @@ class AbstractLogEntry(models.Model):
                 continue
             values_display = []
             # handle choices fields and Postgres ArrayField to get human-readable version
-            choices_dict = None
+            choices = None
             if getattr(field, "choices", []):
-                choices_dict = dict(field.choices)
+                choices = field.flatchoices
             if getattr(getattr(field, "base_field", None), "choices", []):
-                choices_dict = dict(field.base_field.choices)
+                choices = field.base_field.flatchoices
 
-            if choices_dict:
+            if choices:
                 for value in values:
-                    try:
-                        value = ast.literal_eval(value)
-                        if type(value) is [].__class__:
-                            values_display.append(
-                                ", ".join(
-                                    [choices_dict.get(val, "None") for val in value]
-                                )
-                            )
-                        else:
-                            values_display.append(choices_dict.get(value, "None"))
-                    except Exception:
-                        values_display.append(choices_dict.get(value, "None"))
+                    values_display.append(
+                        self._get_changes_display_for_choices(choices, value)
+                    )
             else:
                 try:
                     field_type = field.get_internal_type()
@@ -540,6 +531,34 @@ class AbstractLogEntry(models.Model):
 
             changes_display_dict[verbose_name] = values_display
         return changes_display_dict
+
+    def _get_changes_display_for_choices(
+        self, choices: list[tuple[Any, Any]], value: Any
+    ) -> str:
+        """
+        :return: The label of a stored value, or the labels of a stored list of values. A value
+        that is not (or no longer) one of the choices is returned as it was stored.
+        """
+        try:
+            parsed = ast.literal_eval(value)
+        except Exception:
+            parsed = value
+
+        if isinstance(parsed, list):
+            return ", ".join(
+                self._get_changes_display_for_choices(choices, str(val))
+                for val in parsed
+            )
+
+        # Values are stored as text: prefer the key with the same text, so that "1" matches the
+        # key "1", then an equal key, so that "1.0" matches the key 1.
+        for key, label in choices:
+            if str(key) == str(value):
+                return str(label)
+        for key, label in choices:
+            if key == parsed:
+                return str(label)
+        return str(value)
 
     def _get_changes_display_for_fk_field(
         self, field: models.ForeignKey | models.OneToOneField, value: Any
