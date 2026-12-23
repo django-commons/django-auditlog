@@ -101,7 +101,10 @@ class LogEntryAdminMixin:
 
 class LogAccessMixin:
     def render_to_response(self, context, **response_kwargs):
-        obj = self.get_object()
+        obj = getattr(self, "object", None)
+        # An invalid form submission can leave unsaved values on self.object.
+        if obj is None or self.request.method not in ("GET", "HEAD"):
+            obj = self.get_object()
         accessed.send(obj.__class__, instance=obj)
         return super().render_to_response(context, **response_kwargs)
 

@@ -6,6 +6,7 @@
 
 - Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
 - Restructure the documentation and switch to the Shibuya theme ([#884](https://github.com/django-commons/django-auditlog/pull/884))
+- Avoid fetching the object twice in `LogAccessMixin` ([#876](https://github.com/django-commons/django-auditlog/pull/876))
 
 ### Fixes
 
