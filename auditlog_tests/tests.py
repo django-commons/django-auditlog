@@ -30,6 +30,7 @@ from django.utils import dateformat, formats
 from django.utils import timezone as django_timezone
 from django.utils.encoding import smart_str
 from django.utils.translation import gettext_lazy as _
+from django.views.generic import TemplateView, UpdateView
 from test_app.fixtures.custom_get_cid import get_cid as custom_get_cid
 from test_app.models import (
     AdditionalDataIncludedModel,
@@ -65,6 +66,7 @@ from test_app.models import (
     SwappedManagerModel,
     UUIDPrimaryKeyModel,
 )
+from test_app.views import SimpleModelDetailView
 
 from auditlog import get_logentry_model
 from auditlog.admin import LogEntryAdmin
@@ -72,6 +74,7 @@ from auditlog.cid import get_cid
 from auditlog.context import disable_auditlog, set_actor, set_extra_data
 from auditlog.diff import mask_str, model_instance_diff
 from auditlog.middleware import AuditlogMiddleware
+from auditlog.mixins import LogAccessMixin
 from auditlog.models import DEFAULT_OBJECT_REPR
 from auditlog.registry import AuditlogModelRegistry, AuditLogRegistrationError, auditlog
 from auditlog.signals import post_log, pre_log
@@ -2746,6 +2749,48 @@ class TestAccessLog(TestCase):
         self.assertIsNone(log_entry.changes)
         self.assertEqual(log_entry.changes_dict, {})
         self.assertEqual(log_entry.changes_str, "")
+
+    def assertAccessLogged(self):
+        log_entry = LogEntry.objects.get_for_object(self.obj).get(
+            action=LogEntry.Action.ACCESS
+        )
+        self.assertEqual(log_entry.object_repr, str(self.obj))
+
+    def test_access_log_reuses_loaded_object(self):
+        with patch.object(
+            SimpleModelDetailView,
+            "get_object",
+            autospec=True,
+            side_effect=SimpleModelDetailView.get_object,
+        ) as get_object:
+            self.client.get(reverse("simplemodel-detail", args=[self.obj.pk]))
+
+        get_object.assert_called_once()
+        self.assertAccessLogged()
+
+    def test_access_log_view_without_object_attribute(self):
+        obj = self.obj
+
+        class View(LogAccessMixin, TemplateView):
+            template_name = "simplemodel_detail.html"
+
+            def get_object(self):
+                return obj
+
+        View.as_view()(RequestFactory().get("/"))
+
+        self.assertAccessLogged()
+
+    def test_access_log_invalid_form_does_not_log_unsaved_values(self):
+        class View(LogAccessMixin, UpdateView):
+            model = SimpleModel
+            fields = ["text", "integer"]
+            template_name = "simplemodel_detail.html"
+
+        request = RequestFactory().post("/", {"text": "unsaved", "integer": "invalid"})
+        View.as_view()(request, pk=self.obj.pk)
+
+        self.assertAccessLogged()
 
 
 class SignalTests(TestCase):
