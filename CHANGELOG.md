@@ -4,6 +4,8 @@
 
 #### Improvements
 
+- Document the `get_additional_data()` model hook and how to read the stored snapshot.
+
 - Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
 
 #### Fixes
