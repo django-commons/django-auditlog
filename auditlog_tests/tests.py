@@ -2293,6 +2293,38 @@ class ModelInstanceDiffTest(TestCase):
             },
         )
 
+    def test_diff_models_with_binary_fields(self):
+        from django.db import models as dj_models
+
+        from auditlog.diff import get_field_value
+
+        class BinaryTestModel(dj_models.Model):
+            data = dj_models.BinaryField(null=True)
+
+            class Meta:
+                app_label = "auditlog_tests"
+
+        field = BinaryTestModel._meta.get_field("data")
+        first = BinaryTestModel(data=b"\x00\xaf\xff")
+        second = BinaryTestModel(data=memoryview(b"\x01\xfe\x10"))
+        empty = BinaryTestModel(data=None)
+
+        self.assertEqual(get_field_value(first, field), "00afff")
+        self.assertEqual(get_field_value(second, field), "01fe10")
+        self.assertEqual(get_field_value(empty, field), "None")
+        self.assertIsNone(get_field_value(empty, field, use_json_for_changes=True))
+
+        auditlog.register(BinaryTestModel)
+        try:
+            diff = model_instance_diff(first, second, ["data"])
+            self.assertDictEqual(diff, {"data": ("00afff", "01fe10")})
+            json_diff = model_instance_diff(
+                first, second, ["data"], use_json_for_changes=True
+            )
+            self.assertDictEqual(json_diff, {"data": ("00afff", "01fe10")})
+        finally:
+            auditlog.unregister(BinaryTestModel)
+
 
 class TestRelatedDiffs(TestCase):
     def setUp(self):

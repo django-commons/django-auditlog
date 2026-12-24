@@ -4,7 +4,14 @@ from datetime import timezone
 
 from django.conf import settings
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
-from django.db.models import NOT_PROVIDED, DateTimeField, ForeignKey, JSONField, Model
+from django.db.models import (
+    NOT_PROVIDED,
+    BinaryField,
+    DateTimeField,
+    ForeignKey,
+    JSONField,
+    Model,
+)
 from django.utils import timezone as django_timezone
 from django.utils.encoding import smart_str
 from django.utils.module_loading import import_string
@@ -99,6 +106,17 @@ def get_field_value(obj, field, use_json_for_changes=False):
                 and not django_timezone.is_naive(value)
             ):
                 value = django_timezone.make_naive(value, timezone=timezone.utc)
+        elif isinstance(field, BinaryField):
+            value = getattr(obj, field.name)
+            if value is not None:
+                if isinstance(value, memoryview):
+                    value = value.tobytes()
+                if isinstance(value, (bytes, bytearray)):
+                    value = value.hex()
+                elif not use_json_for_changes:
+                    value = smart_str(value)
+            elif not use_json_for_changes:
+                value = smart_str(value)
         elif isinstance(field, JSONField):
             value = field.to_python(getattr(obj, field.name))
             if not use_json_for_changes:
