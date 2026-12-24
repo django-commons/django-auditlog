@@ -38,6 +38,38 @@ This ensures that every time your model is imported it will also be registered t
 each model is only registered once, otherwise duplicate log entries would occur.
 
 
+**Additional data**
+
+To store extra information with each log entry, define ``get_additional_data()`` on your registered model.
+Return a JSON-serializable dictionary. Auditlog stores the returned value in the log entry's
+``additional_data`` field when the entry is created, separately from the field changes.
+
+For example, to keep the name of a related customer at the time of a change:
+
+.. code-block:: python
+
+    from django.db import models
+
+    from auditlog.models import AuditlogHistoryField
+    from auditlog.registry import auditlog
+
+    class Order(models.Model):
+        customer = models.ForeignKey("Customer", on_delete=models.CASCADE)
+        history = AuditlogHistoryField()
+
+        def get_additional_data(self):
+            return {
+                "customer_id": self.customer_id,
+                "customer_name": self.customer.name,
+            }
+
+    auditlog.register(Order)
+
+Read the stored snapshot through ``order.history.latest().additional_data``. Later changes to the
+customer's name do not alter data already stored in existing log entries. Models without this method
+leave ``additional_data`` as ``None``.
+
+
 **Logging access**
 
 By default, Auditlog will only log changes to your model instances. If you want to log access to your model instances as well, Auditlog provides a mixin class for that purpose. Simply add the :py:class:`auditlog.mixins.LogAccessMixin` to your class based view and Auditlog will log access to your model instances. The mixin expects your view to have a ``get_object`` method that returns the model instance for which access shall be logged - this is usually the case for DetailViews and UpdateViews.
