@@ -1,9 +1,11 @@
 from functools import cached_property
 
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext_lazy as _
 
+from auditlog import conf as _auditlog_conf  # noqa: F401
 from auditlog import get_logentry_model
 from auditlog.filters import CIDFilter, ResourceTypeFilter
 from auditlog.mixins import LogEntryAdminMixin
@@ -11,7 +13,6 @@ from auditlog.mixins import LogEntryAdminMixin
 LogEntry = get_logentry_model()
 
 
-@admin.register(LogEntry)
 class LogEntryAdmin(admin.ModelAdmin, LogEntryAdminMixin):
     date_hierarchy = "timestamp"
     list_select_related = ["content_type", "actor"]
@@ -60,3 +61,10 @@ class LogEntryAdmin(admin.ModelAdmin, LogEntryAdminMixin):
     def get_queryset(self, request):
         self.request = request
         return super().get_queryset(request=request)
+
+
+if not isinstance(settings.AUDITLOG_DISABLE_ADMIN_REGISTER, bool):
+    raise TypeError("Setting 'AUDITLOG_DISABLE_ADMIN_REGISTER' must be a boolean")
+
+if not settings.AUDITLOG_DISABLE_ADMIN_REGISTER:
+    admin.site.register(LogEntry, LogEntryAdmin)
