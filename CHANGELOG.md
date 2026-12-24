@@ -5,15 +5,27 @@
 #### Improvements
 
 - Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
-- Add support for Python 3.14 and Django 6.0
-- Add support for Django 6.1
-- Add German (de) locale ([#831](https://github.com/jazzband/django-auditlog/pull/831))
-- Switched to trusted publisher release process with Django Commons
-- Switch from Jazzband org to Django Commons
+
+## 3.4.3 (2026-12-13)
 
 #### Fixes
 
-- `KeyError` when calling `changes_str` on a log entry that tracks many-to-many field changes ([#798](https://github.com/jazzband/django-auditlog/pull/798))
+- Exclude `sessions.Session` from `AUDITLOG_INCLUDE_ALL_MODELS`
+
+## 3.4.2 (2026-11-08)
+
+#### Improvements
+
+- Add support for Python 3.14 and Django 6.0 ([#827](https://github.com/django-commons/django-auditlog/pull/827))
+- Add support for Django 6.1 ([#854](https://github.com/django-commons/django-auditlog/pull/854))
+- Add German (de) locale ([#831](https://github.com/django-commons/django-auditlog/pull/831))
+- Switch from Jazzband to Django Commons and use PyPI Trusted Publishing ([#851](https://github.com/django-commons/django-auditlog/pull/851))
+
+#### Fixes
+
+- Fix `KeyError` in `changes_str` for many-to-many field changes ([#798](https://github.com/django-commons/django-auditlog/pull/798))
+- Fix creation of an unnecessary `auditlog_logentry` table when using a custom log entry model on fresh installs ([#805](https://github.com/django-commons/django-auditlog/pull/805))
+- CI: Update the PyPI publishing action to v1.14.3 ([#858](https://github.com/django-commons/django-auditlog/pull/858))
 
 ## 3.4.1 (2025-12-13)
 
