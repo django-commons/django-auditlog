@@ -279,6 +279,18 @@ It will be considered when ``AUDITLOG_DISABLE_REMOTE_ADDR`` is `True`.
 
 .. versionadded:: 3.0.0
 
+**AUDITLOG_DISABLE_ADMIN_REGISTER**
+
+By default, ``auditlog`` automatically registers ``LogEntry`` with
+``LogEntryAdmin`` in Django's default admin site. Set
+``AUDITLOG_DISABLE_ADMIN_REGISTER`` to ``True`` to disable automatic
+registration (for example, when registering a custom admin class or using a
+custom ``LogEntry`` model with a composite primary key).
+
+.. code-block:: python
+
+    AUDITLOG_DISABLE_ADMIN_REGISTER = True
+
 **AUDITLOG_MASK_TRACKING_FIELDS**
 
 You can use this setting to mask specific field values in all tracked models

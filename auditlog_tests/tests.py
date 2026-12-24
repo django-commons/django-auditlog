@@ -1873,6 +1873,65 @@ class AdminPanelTest(TestCase):
         self.assertFalse(self.admin.has_delete_permission(delete_log_request, log))
 
 
+class AdminRegistrationSettingTest(TestCase):
+    def _reload_admin_and_conf(self):
+        import importlib
+
+        import auditlog.admin as auditlog_admin
+        import auditlog.conf as auditlog_conf
+
+        importlib.reload(auditlog_conf)
+        return importlib.reload(auditlog_admin)
+
+    def _restore_registration(self):
+        from django.contrib import admin as dj_admin
+
+        import auditlog.admin as auditlog_admin
+
+        if not dj_admin.site.is_registered(LogEntry):
+            dj_admin.site.register(LogEntry, auditlog_admin.LogEntryAdmin)
+
+    def test_disable_admin_register_true(self):
+        from django.contrib import admin as dj_admin
+
+        if dj_admin.site.is_registered(LogEntry):
+            dj_admin.site.unregister(LogEntry)
+        try:
+            with override_settings(AUDITLOG_DISABLE_ADMIN_REGISTER=True):
+                reloaded = self._reload_admin_and_conf()
+                self.assertFalse(dj_admin.site.is_registered(LogEntry))
+                self.assertTrue(hasattr(reloaded, "LogEntryAdmin"))
+        finally:
+            self._restore_registration()
+
+    def test_disable_admin_register_false(self):
+        from django.contrib import admin as dj_admin
+
+        if dj_admin.site.is_registered(LogEntry):
+            dj_admin.site.unregister(LogEntry)
+        try:
+            with override_settings(AUDITLOG_DISABLE_ADMIN_REGISTER=False):
+                reloaded = self._reload_admin_and_conf()
+                self.assertTrue(dj_admin.site.is_registered(LogEntry))
+                self.assertIsInstance(
+                    dj_admin.site._registry[LogEntry], reloaded.LogEntryAdmin
+                )
+        finally:
+            self._restore_registration()
+
+    def test_disable_admin_register_invalid_type(self):
+        from django.contrib import admin as dj_admin
+
+        if dj_admin.site.is_registered(LogEntry):
+            dj_admin.site.unregister(LogEntry)
+        try:
+            with override_settings(AUDITLOG_DISABLE_ADMIN_REGISTER="yes"):
+                with self.assertRaises(TypeError):
+                    self._reload_admin_and_conf()
+        finally:
+            self._restore_registration()
+
+
 class DiffMsgTest(TestCase):
     def setUp(self):
         super().setUp()
