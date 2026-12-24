@@ -5,6 +5,7 @@
 #### Improvements
 
 - Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
+- Add `AUDITLOG_DISABLE_ADMIN_REGISTER` setting to skip registering `LogEntry` in the Django admin ([#880](https://github.com/django-commons/django-auditlog/pull/880))
 
 ## 3.4.3 (2026-12-13)
 
