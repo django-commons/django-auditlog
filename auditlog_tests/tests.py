@@ -17,6 +17,7 @@ from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser, User
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.sessions.models import Session
 from django.core import management
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
@@ -1372,7 +1373,7 @@ class RegisterModelSettingsTest(TestCase):
 
     def test_get_exclude_models(self):
         # By default it returns DEFAULT_EXCLUDE_MODELS
-        self.assertEqual(len(self.test_auditlog._get_exclude_models(())), 2)
+        self.assertEqual(len(self.test_auditlog._get_exclude_models(())), 3)
 
         # Exclude just one model
         self.assertTrue(
@@ -1638,6 +1639,21 @@ class RegisterModelSettingsTest(TestCase):
         self.test_auditlog.register_from_settings()
 
         self.assertFalse(self.test_auditlog.contains(SimpleNonManagedModel))
+
+    @override_settings(AUDITLOG_INCLUDE_ALL_MODELS=True)
+    def test_register_from_settings_register_all_models_excluding_session_model(self):
+        self.test_auditlog.register_from_settings()
+
+        self.assertFalse(self.test_auditlog.contains(Session))
+
+    @override_settings(
+        AUDITLOG_INCLUDE_ALL_MODELS=True,
+        AUDITLOG_INCLUDE_TRACKING_MODELS=("sessions.Session",),
+    )
+    def test_register_from_settings_register_session_model_explicitly(self):
+        self.test_auditlog.register_from_settings()
+
+        self.assertTrue(self.test_auditlog.contains(Session))
 
     @override_settings(AUDITLOG_INCLUDE_ALL_MODELS=True)
     def test_register_from_settings_register_all_models_and_figure_out_m2m_fields(self):
