@@ -51,6 +51,11 @@ settings.AUDITLOG_DISABLE_REMOTE_ADDR = getattr(
     settings, "AUDITLOG_DISABLE_REMOTE_ADDR", False
 )
 
+# Disable automatic registration of LogEntryAdmin in Django admin
+settings.AUDITLOG_DISABLE_ADMIN_REGISTER = getattr(
+    settings, "AUDITLOG_DISABLE_ADMIN_REGISTER", False
+)
+
 # Number of characters at which changes_display_dict property should be shown
 settings.AUDITLOG_CHANGE_DISPLAY_TRUNCATE_LENGTH = getattr(
     settings, "AUDITLOG_CHANGE_DISPLAY_TRUNCATE_LENGTH", 140
