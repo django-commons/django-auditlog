@@ -6,6 +6,10 @@
 
 - Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
 
+#### Fixes
+
+- Handle non-integer `resource_type` values in the admin filter instead of returning HTTP 500 ([#844](https://github.com/django-commons/django-auditlog/pull/844))
+
 ## 3.4.3 (2026-12-13)
 
 #### Fixes
