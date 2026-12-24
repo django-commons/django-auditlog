@@ -2,6 +2,10 @@
 
 ## Next Release
 
+#### Improvements
+
+- Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
+
 ## 3.4.3 (2026-12-13)
 
 #### Fixes
