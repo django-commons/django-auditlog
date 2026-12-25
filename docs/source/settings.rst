@@ -4,260 +4,301 @@ Settings and commands
 Models
 ------
 
-AUDITLOG_INCLUDE_ALL_MODELS
-***************************
+.. confval:: AUDITLOG_INCLUDE_TRACKING_MODELS
+   :type: ``list`` or ``tuple``
+   :default: ``()``
 
-You can use this setting to register all your models:
+   Registers models without calling ``register()``. Each item is a model name, an app label, or a
+   dictionary with options:
 
-.. code-block:: python
+   .. code-block:: python
 
-    AUDITLOG_INCLUDE_ALL_MODELS=True
+       AUDITLOG_INCLUDE_TRACKING_MODELS = [
+           # Only the Order model in the shop app
+           "shop.Order",
+           # Every model in the billing app
+           "billing",
+           # A model with options
+           {
+               "model": "auth.User",
+               "exclude_fields": ["password", "last_login"],
+               "m2m_fields": ["groups"],
+           },
+       ]
 
-Django's ``sessions.Session`` is excluded by default because its primary key is the session key.
-Including it explicitly in ``AUDITLOG_INCLUDE_TRACKING_MODELS`` logs session keys in plain text.
+   A dictionary accepts any option of :py:meth:`~auditlog.registry.AuditlogModelRegistry.register`.
 
-.. warning::
+   .. versionadded:: 2.1.0
 
-    This setting also registers models from third-party apps.
-    ``AUDITLOG_MASK_TRACKING_FIELDS`` doesn't mask the primary key stored in
-    ``object_pk`` or the string representation stored in ``object_repr``.
-    If either contains credentials, exclude the model using ``AUDITLOG_EXCLUDE_TRACKING_MODELS``.
+.. confval:: AUDITLOG_INCLUDE_ALL_MODELS
+   :type: ``bool``
+   :default: ``False``
 
-.. versionadded:: 2.1.0
+   You can use this setting to register all your models:
 
-.. versionchanged:: 3.4.3
-    ``sessions.Session`` is now excluded from automatic registration.
+   .. code-block:: python
 
-AUDITLOG_INCLUDE_TRACKING_MODELS
-********************************
+       AUDITLOG_INCLUDE_ALL_MODELS=True
 
-You can use this setting to configure your models registration and other behaviours.
-It must be a list or tuple. Each item in this setting can be a:
+   Django's ``sessions.Session`` is excluded by default because its primary key is the session key.
+   Including it explicitly in ``AUDITLOG_INCLUDE_TRACKING_MODELS`` logs session keys in plain text.
 
-* ``str``: To register a model.
-* ``dict``: To register a model and define its logging behaviour. e.g. include_fields, exclude_fields.
+   .. warning::
 
-.. code-block:: python
+       This setting also registers models from third-party apps.
+       ``AUDITLOG_MASK_TRACKING_FIELDS`` doesn't mask the primary key stored in
+       ``object_pk`` or the string representation stored in ``object_repr``.
+       If either contains credentials, exclude the model using ``AUDITLOG_EXCLUDE_TRACKING_MODELS``.
 
-    AUDITLOG_INCLUDE_TRACKING_MODELS = (
-        "<appname>.<model1>",
-        {
-            "model": "<appname>.<model2>",
-            "include_fields": ["field1", "field2"],
-            "exclude_fields": ["field3", "field4"],
-            "mapping_fields": {
-                "field1": "FIELD",
-            },
-            "mask_fields": ["field5", "field6"],
-            "m2m_fields": ["field7", "field8"],
-            "serialize_data": True,
-            "serialize_auditlog_fields_only": False,
-            "serialize_kwargs": {"fields": ["foo", "bar", "biz", "baz"]},
-        },
-        "<appname>.<model3>",
-    )
+   .. versionadded:: 2.1.0
 
-.. versionadded:: 2.1.0
+.. confval:: AUDITLOG_EXCLUDE_TRACKING_MODELS
+   :type: ``list`` or ``tuple``
+   :default: ``()``
 
-AUDITLOG_EXCLUDE_TRACKING_MODELS
-********************************
+   Use this setting to exclude apps or models from automatic registration when
+   ``AUDITLOG_INCLUDE_ALL_MODELS`` is ``True``.
+   For example, exclude Django REST framework's ``authtoken`` app,
+   whose ``Token`` model uses the API token as its primary key.
+   Models registered explicitly, through ``AUDITLOG_INCLUDE_TRACKING_MODELS`` or
+   ``auditlog.register()``, are still tracked.
 
-Use this setting to exclude apps or models from automatic registration when
-``AUDITLOG_INCLUDE_ALL_MODELS`` is ``True``.
-For example, exclude Django REST framework's ``authtoken.Token``
-model, which uses the API token as its primary key.
-Models registered explicitly, through ``AUDITLOG_INCLUDE_TRACKING_MODELS`` or
-``auditlog.register()``, are still tracked.
+   .. code-block:: python
 
-.. code-block:: python
+       AUDITLOG_EXCLUDE_TRACKING_MODELS = (
+           "<app_name>",
+           "<app_name>.<model>"
+       )
 
-    AUDITLOG_EXCLUDE_TRACKING_MODELS = (
-        "<app_name>",
-        "<app_name>.<model>"
-    )
+   .. versionadded:: 2.1.0
 
-.. versionadded:: 2.1.0
+.. confval:: AUDITLOG_USE_BASE_MANAGER
+   :type: ``bool``
+   :default: ``False``
 
-AUDITLOG_USE_BASE_MANAGER
-*************************
+   This configuration variable determines whether to use `base managers
+   <https://docs.djangoproject.com/en/dev/topics/db/managers/#base-managers>`_ for
+   tracked models instead of their default managers.
 
-This configuration variable determines whether to use `base managers
-<https://docs.djangoproject.com/en/dev/topics/db/managers/#base-managers>`_ for
-tracked models instead of their default managers.
+   This setting can be useful for applications where the default manager behaviour
+   hides some objects from the majority of ORM queries:
 
-This setting can be useful for applications where the default manager behaviour
-hides some objects from the majority of ORM queries:
+   .. code-block:: python
 
-.. code-block:: python
-
-    class SecretManager(models.Manager):
-        def get_queryset(self):
-            return super().get_queryset().filter(is_secret=False)
+       class SecretManager(models.Manager):
+           def get_queryset(self):
+               return super().get_queryset().filter(is_secret=False)
 
 
-    @auditlog.register()
-    class SwappedManagerModel(models.Model):
-        is_secret = models.BooleanField(default=False)
-        name = models.CharField(max_length=255)
+       @auditlog.register()
+       class SwappedManagerModel(models.Model):
+           is_secret = models.BooleanField(default=False)
+           name = models.CharField(max_length=255)
 
-        objects = SecretManager()
+           objects = SecretManager()
 
-In this example, when ``AUDITLOG_USE_BASE_MANAGER`` is set to `True`, objects
-with the `is_secret` field set will be made visible to Auditlog. Otherwise you
-may see inaccurate data in log entries, recording changes to a seemingly
-"non-existent" object with empty fields.
+   In this example, when ``AUDITLOG_USE_BASE_MANAGER`` is set to ``True``, objects
+   with the ``is_secret`` field set will be made visible to Auditlog. Otherwise you
+   may see inaccurate data in log entries, recording changes to a seemingly
+   "non-existent" object with empty fields.
 
-.. versionadded:: 3.4.0
+   .. versionadded:: 3.4.0
 
-AUDITLOG_DISABLE_ON_RAW_SAVE
-****************************
+.. confval:: AUDITLOG_DISABLE_ON_RAW_SAVE
+   :type: ``bool``
+   :default: ``False``
 
-Disables logging during raw save. (I.e. for instance using loaddata)
+   Disables logging during raw save. (I.e. for instance using loaddata)
 
-.. note::
+   .. note::
 
-    M2M operations will still be logged, since they're never considered `raw`. To disable them
-    you must remove their setting or use the `disable_auditlog` context manager.
+       Before Django 6.1, M2M operations will still be logged, since they're never considered ``raw``. To disable them
+       you must remove their setting or use the ``disable_auditlog`` context manager.
 
-.. versionadded:: 2.2.0
+   .. versionadded:: 2.2.0
 
 Fields
 ------
 
-AUDITLOG_EXCLUDE_TRACKING_FIELDS
-********************************
+.. confval:: AUDITLOG_EXCLUDE_TRACKING_FIELDS
+   :type: ``list`` or ``tuple``
+   :default: ``()``
 
-You can use this setting to exclude named fields from ALL models.
-This is useful when lots of models share similar fields like
-```created``` and ```modified``` and you want those excluded from
-logging.
-It will be considered when ``AUDITLOG_INCLUDE_ALL_MODELS`` is `True`.
+   You can use this setting to exclude named fields from ALL models.
+   This is useful when lots of models share similar fields like
+   ``created`` and ``modified`` and you want those excluded from
+   logging.
+   It will be considered when ``AUDITLOG_INCLUDE_ALL_MODELS`` is ``True``.
 
-.. code-block:: python
+   .. code-block:: python
 
-    AUDITLOG_EXCLUDE_TRACKING_FIELDS = (
-        "created",
-        "modified"
-    )
+       AUDITLOG_EXCLUDE_TRACKING_FIELDS = (
+           "created",
+           "modified"
+       )
 
-.. versionadded:: 3.0.0
+   .. versionadded:: 3.0.0
 
-AUDITLOG_MASK_TRACKING_FIELDS
-*****************************
+.. confval:: AUDITLOG_MASK_TRACKING_FIELDS
+   :type: ``list`` or ``tuple``
+   :default: ``()``
 
-You can use this setting to mask specific field values in all tracked models
-while still logging changes. This is useful when models contain sensitive fields
-like `password`, `api_key`, or `secret_token` that should not be logged
-in plain text but need to be auditable.
+   You can use this setting to mask specific field values in all tracked models
+   while still logging changes. This is useful when models contain sensitive fields
+   like ``password``, ``api_key``, or ``secret_token`` that should not be logged
+   in plain text but need to be auditable.
 
-When a masked field changes, its value will be replaced with a masked
-representation (e.g., `****`) in the audit log instead of storing the actual value.
+   When a masked field changes, the first half of its value will be replaced with
+   asterisks (e.g., ``****5678``) in the audit log instead of storing the actual value.
 
-This setting will be applied only when ``AUDITLOG_INCLUDE_ALL_MODELS`` is `True`.
+   This setting will be applied only when ``AUDITLOG_INCLUDE_ALL_MODELS`` is ``True``.
 
-.. code-block:: python
+   .. code-block:: python
 
-    AUDITLOG_MASK_TRACKING_FIELDS = (
-    "password",
-    "api_key",
-    "secret_token"
-    )
+       AUDITLOG_MASK_TRACKING_FIELDS = (
+       "password",
+       "api_key",
+       "secret_token"
+       )
 
-.. versionadded:: 3.1.0
+   .. versionadded:: 3.1.0
+
+.. confval:: AUDITLOG_MASK_CALLABLE
+   :type: ``str`` or ``None``
+   :default: ``None``
+
+   The default masking function to use when a model-specific ``mask_callable`` is not provided.
+   See :ref:`mask-callable`.
+
+   .. versionadded:: 3.2.0
 
 Request context
 ---------------
 
-AUDITLOG_DISABLE_REMOTE_ADDR
-****************************
+.. confval:: AUDITLOG_DISABLE_REMOTE_ADDR
+   :type: ``bool``
+   :default: ``False``
 
-When using "AuditlogMiddleware",
-the IP address is logged by default, you can use this setting
-to exclude the IP address from logging.
-It will be considered when ``AUDITLOG_DISABLE_REMOTE_ADDR`` is `True`.
+   When using "AuditlogMiddleware",
+   the IP address is logged by default, you can use this setting
+   to exclude the IP address from logging.
+   It will be considered when ``AUDITLOG_DISABLE_REMOTE_ADDR`` is ``True``.
 
-.. code-block:: python
+   .. code-block:: python
 
-    AUDITLOG_DISABLE_REMOTE_ADDR = True
+       AUDITLOG_DISABLE_REMOTE_ADDR = True
 
-.. versionadded:: 3.0.0
+   .. versionadded:: 3.0.0
 
-AUDITLOG_CID_HEADER
-*******************
+.. confval:: AUDITLOG_CID_HEADER
+   :type: ``str`` or ``None``
+   :default: ``"x-correlation-id"``
 
-The request header containing the Correlation ID value to use in all log entries created as a result of the request.
-The value can of in the format `HTTP_MY_HEADER` or `my-header`.
+   The request header containing the Correlation ID value to use in all log entries created as a result of the request.
+   The value can be in the format ``HTTP_MY_HEADER`` or ``my-header``.
 
-.. versionadded:: 3.0.0
+   .. versionadded:: 3.0.0
 
-AUDITLOG_CID_GETTER
-*******************
+.. confval:: AUDITLOG_CID_GETTER
+   :type: ``str``, callable, or ``None``
+   :default: ``None``
 
-The function to use to retrieve the Correlation ID. The value can be a callable or a string import path.
+   The function to use to retrieve the Correlation ID. The value can be a callable or a string import path.
 
-If the value is `None`, the default getter will be used.
+   If the value is ``None``, the default getter will be used.
 
-.. versionadded:: 3.0.0
+   .. versionadded:: 3.0.0
 
-Storage and display
--------------------
+Log entries
+-----------
 
-AUDITLOG_STORE_JSON_CHANGES
-***************************
+.. confval:: AUDITLOG_LOGENTRY_MODEL
+   :type: ``str``
+   :default: ``"auditlog.LogEntry"``
 
-This configuration variable defines whether to store changes as JSON.
+   A custom model to use instead of the default ``LogEntry`` model. See :ref:`logentry-model`.
 
-This means that primitives such as booleans, integers, etc. will be represented using their JSON equivalents.  For example, instead of storing
-`None` as a string, it will be stored as a JSON `null` in the `changes` field.  Same goes for other primitives.
+   .. versionadded:: 3.4.0
 
-.. versionadded:: 3.2.0
+.. confval:: AUDITLOG_STORE_JSON_CHANGES
+   :type: ``bool``
+   :default: ``False``
 
-AUDITLOG_USE_FK_STRING_REPRESENTATION
-*************************************
+   This configuration variable defines whether to store changes as JSON.
 
-Determines how changes to foreign key fields are recorded in log entries.
+   This means that primitives such as booleans, integers, etc. will be represented using their JSON equivalents.  For example, instead of storing
+   ``None`` as a string, it will be stored as a JSON ``null`` in the ``changes`` field.  Same goes for other primitives.
 
-When `True`, changes to foreign key fields are stored using the string representation of related objects.
-When `False` (default), the primary key of the related objects is stored instead.
+   .. versionadded:: 3.2.0
 
-Before version 2.2.0, foreign key changes were stored using the string representation of the related objects.
-Starting from version 2.2.0, the default behavior was updated to store the primary key of the related objects instead.
+.. confval:: AUDITLOG_USE_FK_STRING_REPRESENTATION
+   :type: ``bool``
+   :default: ``False``
 
-Before:
+   Determines how changes to foreign key fields are recorded in log entries.
 
-.. code-block:: json
+   When ``True``, changes to foreign key fields are stored using the string representation of related objects.
+   When ``False`` (default), the primary key of the related objects is stored instead.
 
-    { "foreign_key_field": ["foo", "bar"] }
+   Before version 2.2.0, foreign key changes were stored using the string representation of the related objects.
+   Starting from version 2.2.0, the default behavior was updated to store the primary key of the related objects instead.
+
+   Before:
+
+   .. code-block:: json
+
+       { "foreign_key_field": ["foo", "bar"] }
 
 
-After:
+   After:
 
-.. code-block:: json
+   .. code-block:: json
 
-    { "foreign_key_field": [1, 2] }
+       { "foreign_key_field": ["1", "2"] }
 
-You can use this option to enable the legacy behavior.
+   You can use this option to enable the legacy behavior.
 
-.. warning::
+   .. warning::
 
-    This reintroduces a known issue https://github.com/django-commons/django-auditlog/issues/421
-    Commission Error: Causes unnecessary LogEntries even though no update occurrs because the string representation in memory changed
-    Omission Error: More common problem, a related object is updated to another object with the same string representation, no update is logged
+       This reintroduces a known issue https://github.com/django-commons/django-auditlog/issues/421
 
-    Beware of these problem when enabling this setting.
+       - Commission Error: Causes unnecessary LogEntries even though no update occurs because the string representation in memory changed
+       - Omission Error: More common problem, a related object is updated to another object with the same string representation, no update is logged
 
-.. versionadded:: 3.4.0
+       Beware of these problems when enabling this setting.
 
-AUDITLOG_CHANGE_DISPLAY_TRUNCATE_LENGTH
-***************************************
+   .. versionadded:: 3.4.0
 
-This configuration variable defines the truncation behavior for strings in `changes_display_dict`, with a default value of `140` characters.
+.. confval:: AUDITLOG_CHANGE_DISPLAY_TRUNCATE_LENGTH
+   :type: ``int``
+   :default: ``140``
 
-0: The entire string is truncated, resulting in an empty output.
-Positive values (e.g., 5): Truncates the string, keeping only the specified number of characters followed by an ellipsis (...) after the limit.
-Negative values: No truncation occurs, and the full string is displayed.
+   This configuration variable defines the truncation behavior for strings in ``changes_display_dict``, with a default value of ``140`` characters.
 
-.. versionadded:: 3.1.0
+   - 0: The entire string is truncated, resulting in an empty output.
+   - Positive values (e.g., 5): Truncates the string, keeping only the specified number of characters followed by an ellipsis (...) after the limit.
+   - Negative values: No truncation occurs, and the full string is displayed.
+
+   .. versionadded:: 3.1.0
+
+Upgrade from version 2
+----------------------
+
+.. confval:: AUDITLOG_TWO_STEP_MIGRATION
+   :type: ``bool``
+   :default: ``False``
+
+   Skips the conversion of existing records during ``migrate``. See :doc:`upgrade`.
+
+   .. versionadded:: 3.0.0
+
+.. confval:: AUDITLOG_USE_TEXT_CHANGES_IF_JSON_IS_NOT_PRESENT
+   :type: ``bool``
+   :default: ``False``
+
+   Reads the old text of records that aren't converted to JSON yet. See :doc:`upgrade`.
+
+   .. versionadded:: 3.0.0
 
 Management commands
 -------------------

@@ -55,7 +55,7 @@ Mapping fields
 **************
 
 If you have field names on your models that aren't intuitive or user friendly you can include a dictionary of field mappings
-during the `register()` call.
+during the ``register()`` call.
 
 .. code-block:: python
 
@@ -116,6 +116,8 @@ For example, to mask the field ``address``, use::
 .. versionadded:: 2.0.0
 
     Masking fields
+
+.. _mask-callable:
 
 Custom masking function
 ***********************
