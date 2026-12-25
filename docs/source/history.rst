@@ -87,6 +87,8 @@ The :py:class:`AuditlogHistoryField` provides easy access to :py:class:`LogEntry
       </table>
     </div>
 
+.. _display-values:
+
 Human-readable format
 *********************
 

@@ -6,6 +6,8 @@ Adding context
 Actors
 ------
 
+.. _remote-address:
+
 Middleware
 **********
 
@@ -47,13 +49,15 @@ manager::
 
 .. versionadded:: 2.1.0
 
+.. _correlation-id:
+
 Correlation ID
 --------------
 
 You can store a correlation ID (cid) in the log entries by:
 
-1. Reading from a request header (specified by `AUDITLOG_CID_HEADER`)
-2. Using a custom cid getter (specified by `AUDITLOG_CID_GETTER`)
+1. Reading from a request header (specified by ``AUDITLOG_CID_HEADER``)
+2. Using a custom cid getter (specified by ``AUDITLOG_CID_GETTER``)
 
 Using the custom getter is helpful for integrating with a third-party cid package
 such as `django-cid <https://pypi.org/project/django-cid/>`_.
@@ -77,7 +81,7 @@ Objects are serialized using the Django core serializer. Keyword arguments may b
         serialize_kwargs={"fields": ["foo", "bar", "biz", "baz"]}
     )
 
-Note that all fields on the object will be serialized unless restricted with one or more configurations. The `serialize_kwargs` option contains a `fields` argument and this may be given an inclusive list of field names to serialize (as shown above). Alternatively, one may set ``serialize_auditlog_fields_only`` to ``True`` when registering a model with ``exclude_fields`` and ``include_fields`` set (as shown below). This will cause the data persisted in ``LogEntry.serialized_data`` to be limited to the same scope that is persisted within the ``LogEntry.changes`` field.
+Note that all fields on the object will be serialized unless restricted with one or more configurations. The ``serialize_kwargs`` option contains a ``fields`` argument and this may be given an inclusive list of field names to serialize (as shown above). Alternatively, one may set ``serialize_auditlog_fields_only`` to ``True`` when registering a model with ``exclude_fields`` and ``include_fields`` set (as shown below). This will cause the data persisted in ``LogEntry.serialized_data`` to be limited to the same scope that is persisted within the ``LogEntry.changes`` field.
 
 .. code-block:: python
 
@@ -89,6 +93,8 @@ Note that all fields on the object will be serialized unless restricted with one
     )
 
 Field masking is supported in object serialization. Any value belonging to a field whose name is found in the ``mask_fields`` list will be masked in the serialized object data. Masked values are obfuscated with asterisks in the same way as they are in the ``LogEntry.changes`` field.
+
+.. _logentry-model:
 
 Custom LogEntry model
 ---------------------

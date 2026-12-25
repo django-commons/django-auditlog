@@ -31,8 +31,14 @@ Contents
 
    settings
    internals
+
+.. toctree::
+   :caption: Project
+   :maxdepth: 2
+
    upgrade
    Changelog <changelog>
+   Issues <https://github.com/django-commons/django-auditlog/issues>
 
 
 Contribute to Auditlog

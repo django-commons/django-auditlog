@@ -29,6 +29,8 @@ It is recommended to place the register code (``auditlog.register(MyModel)``) at
 This ensures that every time your model is imported it will also be registered to log changes. Auditlog makes sure that
 each model is only registered once, otherwise duplicate log entries would occur.
 
+.. _choose-fields:
+
 Choose what to log
 ------------------
 
@@ -55,7 +57,7 @@ Mapping fields
 **************
 
 If you have field names on your models that aren't intuitive or user friendly you can include a dictionary of field mappings
-during the `register()` call.
+during the ``register()`` call.
 
 .. code-block:: python
 
@@ -98,6 +100,8 @@ Note that when the user changes multiple many-to-many fields on the same object 
 
 .. versionadded:: 2.1.0
 
+.. _sensitive-values:
+
 Mask sensitive values
 ---------------------
 
@@ -116,6 +120,8 @@ For example, to mask the field ``address``, use::
 .. versionadded:: 2.0.0
 
     Masking fields
+
+.. _mask-callable:
 
 Custom masking function
 ***********************
@@ -195,6 +201,8 @@ Auditlog log entries are simple :py:class:`LogEntry` model instances. This makes
 even more convenience, :py:class:`LogEntryManager` provides a number of methods which take some work out of your hands.
 
 See :doc:`internals` for all details.
+
+.. _pause-logging:
 
 Disable auditlog
 ----------------

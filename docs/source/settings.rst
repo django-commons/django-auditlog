@@ -1,279 +1,351 @@
 Settings and commands
 =====================
 
+Add these settings to your Django settings file. They're all optional.
+
 Models
 ------
 
-AUDITLOG_INCLUDE_ALL_MODELS
-***************************
+.. confval:: AUDITLOG_INCLUDE_TRACKING_MODELS
+   :type: ``list`` or ``tuple``
+   :default: ``()``
 
-You can use this setting to register all your models:
+   Registers models without calling ``register()``. Each item is a model name, an app label, or a
+   dictionary with options:
 
-.. code-block:: python
+   .. code-block:: python
 
-    AUDITLOG_INCLUDE_ALL_MODELS=True
+       AUDITLOG_INCLUDE_TRACKING_MODELS = [
+           "shop.Order",
+           "billing",
+           {
+               "model": "auth.User",
+               "exclude_fields": ["password", "last_login"],
+               "m2m_fields": ["groups"],
+           },
+       ]
 
-Django's ``sessions.Session`` is excluded by default because its primary key is the session key.
-Including it explicitly in ``AUDITLOG_INCLUDE_TRACKING_MODELS`` logs session keys in plain text.
+   An app label, such as ``billing``, registers every model in that app. A dictionary needs a ``model``
+   key and accepts any option of :py:meth:`~auditlog.registry.AuditlogModelRegistry.register`.
 
-.. warning::
+   If you misspell a model in a dictionary, Django fails to start. If you misspell a string, Auditlog
+   ignores it.
 
-    This setting also registers models from third-party apps.
-    ``AUDITLOG_MASK_TRACKING_FIELDS`` doesn't mask the primary key stored in
-    ``object_pk`` or the string representation stored in ``object_repr``.
-    If either contains credentials, exclude the model using ``AUDITLOG_EXCLUDE_TRACKING_MODELS``.
+.. confval:: AUDITLOG_INCLUDE_ALL_MODELS
+   :type: ``bool``
+   :default: ``False``
 
-.. versionadded:: 2.1.0
+   Registers every model in the project, along with its many-to-many fields.
 
-.. versionchanged:: 3.4.3
-    ``sessions.Session`` is now excluded from automatic registration.
+   .. warning::
 
-AUDITLOG_INCLUDE_TRACKING_MODELS
-********************************
+       This includes models from Django and third-party packages, such as ``auth.User``. Exclude
+       sensitive fields, such as ``password``, with :confval:`AUDITLOG_EXCLUDE_TRACKING_FIELDS`.
 
-You can use this setting to configure your models registration and other behaviours.
-It must be a list or tuple. Each item in this setting can be a:
+       Auditlog stores the primary key and ``str()`` of each object as they are, even if you mask or
+       exclude fields. If either one is a secret, exclude the model with
+       :confval:`AUDITLOG_EXCLUDE_TRACKING_MODELS`. Django REST framework's ``authtoken`` app is one
+       example: its primary keys are the API tokens.
 
-* ``str``: To register a model.
-* ``dict``: To register a model and define its logging behaviour. e.g. include_fields, exclude_fields.
+   This setting skips unmanaged models, Auditlog's own log entries, ``admin.LogEntry``, and
+   ``sessions.Session``. You can still add a session model by naming it in
+   :confval:`AUDITLOG_INCLUDE_TRACKING_MODELS`, but its session keys are then stored in plain text.
 
-.. code-block:: python
+   Set the options for a single model in :confval:`AUDITLOG_INCLUDE_TRACKING_MODELS`.
 
-    AUDITLOG_INCLUDE_TRACKING_MODELS = (
-        "<appname>.<model1>",
-        {
-            "model": "<appname>.<model2>",
-            "include_fields": ["field1", "field2"],
-            "exclude_fields": ["field3", "field4"],
-            "mapping_fields": {
-                "field1": "FIELD",
-            },
-            "mask_fields": ["field5", "field6"],
-            "m2m_fields": ["field7", "field8"],
-            "serialize_data": True,
-            "serialize_auditlog_fields_only": False,
-            "serialize_kwargs": {"fields": ["foo", "bar", "biz", "baz"]},
-        },
-        "<appname>.<model3>",
-    )
+   .. versionchanged:: 3.4.3
+      ``sessions.Session`` is no longer included. If you used this setting with an older version, session
+      keys can still be in your log. The `security advisory
+      <https://github.com/django-commons/django-auditlog/security/advisories/GHSA-g57g-p93w-qp9f>`_ shows
+      how to delete them.
 
-.. versionadded:: 2.1.0
+.. confval:: AUDITLOG_EXCLUDE_TRACKING_MODELS
+   :type: ``list`` or ``tuple``
+   :default: ``()``
 
-AUDITLOG_EXCLUDE_TRACKING_MODELS
-********************************
+   App labels or model names to leave out when :confval:`AUDITLOG_INCLUDE_ALL_MODELS` is ``True``:
 
-Use this setting to exclude apps or models from automatic registration when
-``AUDITLOG_INCLUDE_ALL_MODELS`` is ``True``.
-For example, exclude Django REST framework's ``authtoken.Token``
-model, which uses the API token as its primary key.
-Models registered explicitly, through ``AUDITLOG_INCLUDE_TRACKING_MODELS`` or
-``auditlog.register()``, are still tracked.
+   .. code-block:: python
 
-.. code-block:: python
+       AUDITLOG_INCLUDE_ALL_MODELS = True
+       AUDITLOG_EXCLUDE_TRACKING_MODELS = ["contenttypes", "authtoken"]
 
-    AUDITLOG_EXCLUDE_TRACKING_MODELS = (
-        "<app_name>",
-        "<app_name>.<model>"
-    )
+   Names that don't match a model are ignored. If you use this setting without
+   ``AUDITLOG_INCLUDE_ALL_MODELS``, Django fails to start with a ``ValueError``.
 
-.. versionadded:: 2.1.0
+   Models you list in :confval:`AUDITLOG_INCLUDE_TRACKING_MODELS` or register in code are still
+   logged.
 
-AUDITLOG_USE_BASE_MANAGER
-*************************
+.. confval:: AUDITLOG_USE_BASE_MANAGER
+   :type: ``bool``
+   :default: ``False``
 
-This configuration variable determines whether to use `base managers
-<https://docs.djangoproject.com/en/dev/topics/db/managers/#base-managers>`_ for
-tracked models instead of their default managers.
+   Set to ``True`` if the default manager of a registered model hides some objects, as with soft
+   deletion. Otherwise, when you save a hidden object, Auditlog can't find its old values and logs every
+   field as new.
 
-This setting can be useful for applications where the default manager behaviour
-hides some objects from the majority of ORM queries:
+   With ``True``, Auditlog reads the old values through the model's `base manager
+   <https://docs.djangoproject.com/en/stable/topics/db/managers/#base-managers>`_, which normally
+   returns every object.
 
-.. code-block:: python
+   .. versionadded:: 3.4.0
 
-    class SecretManager(models.Manager):
-        def get_queryset(self):
-            return super().get_queryset().filter(is_secret=False)
+.. confval:: AUDITLOG_DISABLE_ON_RAW_SAVE
+   :type: ``bool``
+   :default: ``False``
 
+   Set to ``True`` to stop logging while ``loaddata`` imports fixtures.
 
-    @auditlog.register()
-    class SwappedManagerModel(models.Model):
-        is_secret = models.BooleanField(default=False)
-        name = models.CharField(max_length=255)
-
-        objects = SecretManager()
-
-In this example, when ``AUDITLOG_USE_BASE_MANAGER`` is set to `True`, objects
-with the `is_secret` field set will be made visible to Auditlog. Otherwise you
-may see inaccurate data in log entries, recording changes to a seemingly
-"non-existent" object with empty fields.
-
-.. versionadded:: 3.4.0
-
-AUDITLOG_DISABLE_ON_RAW_SAVE
-****************************
-
-Disables logging during raw save. (I.e. for instance using loaddata)
-
-.. note::
-
-    M2M operations will still be logged, since they're never considered `raw`. To disable them
-    you must remove their setting or use the `disable_auditlog` context manager.
-
-.. versionadded:: 2.2.0
+   Whether many-to-many changes in a fixture are skipped too depends on your Django version. To skip
+   everything, run the import inside :ref:`disable_auditlog <pause-logging>`.
 
 Fields
 ------
 
-AUDITLOG_EXCLUDE_TRACKING_FIELDS
-********************************
+Ignore or mask a field in every model at once. To choose fields for one model, see
+:ref:`choose-fields`.
 
-You can use this setting to exclude named fields from ALL models.
-This is useful when lots of models share similar fields like
-```created``` and ```modified``` and you want those excluded from
-logging.
-It will be considered when ``AUDITLOG_INCLUDE_ALL_MODELS`` is `True`.
+.. confval:: AUDITLOG_EXCLUDE_TRACKING_FIELDS
+   :type: ``list`` or ``tuple``
+   :default: ``()``
 
-.. code-block:: python
+   Field names to ignore in every model:
 
-    AUDITLOG_EXCLUDE_TRACKING_FIELDS = (
-        "created",
-        "modified"
-    )
+   .. code-block:: python
 
-.. versionadded:: 3.0.0
+       AUDITLOG_INCLUDE_ALL_MODELS = True
+       AUDITLOG_EXCLUDE_TRACKING_FIELDS = ["password", "last_login"]
 
-AUDITLOG_MASK_TRACKING_FIELDS
-*****************************
+   This setting requires :confval:`AUDITLOG_INCLUDE_ALL_MODELS`. Without it, Django fails to start with a
+   ``ValueError``.
 
-You can use this setting to mask specific field values in all tracked models
-while still logging changes. This is useful when models contain sensitive fields
-like `password`, `api_key`, or `secret_token` that should not be logged
-in plain text but need to be auditable.
+   .. versionadded:: 3.0.0
 
-When a masked field changes, its value will be replaced with a masked
-representation (e.g., `****`) in the audit log instead of storing the actual value.
+.. confval:: AUDITLOG_MASK_TRACKING_FIELDS
+   :type: ``list`` or ``tuple``
+   :default: ``()``
 
-This setting will be applied only when ``AUDITLOG_INCLUDE_ALL_MODELS`` is `True`.
+   Field names to mask in every model:
 
-.. code-block:: python
+   .. code-block:: python
 
-    AUDITLOG_MASK_TRACKING_FIELDS = (
-    "password",
-    "api_key",
-    "secret_token"
-    )
+       AUDITLOG_INCLUDE_ALL_MODELS = True
+       AUDITLOG_MASK_TRACKING_FIELDS = ["phone_number", "tax_id"]
 
-.. versionadded:: 3.1.0
+   Masking hides only the first half of a value. For passwords, keys, and tokens, use
+   :confval:`AUDITLOG_EXCLUDE_TRACKING_FIELDS` instead. See :ref:`sensitive-values`.
+
+   This setting requires :confval:`AUDITLOG_INCLUDE_ALL_MODELS`. Without it, Django fails to start with a
+   ``ValueError``.
+
+   .. versionadded:: 3.1.0
+
+.. confval:: AUDITLOG_MASK_CALLABLE
+   :type: ``str`` or ``None``
+   :default: ``None``
+
+   The import path of a function that masks values, such as ``"shop.masking.last_four"``. It takes a
+   string and returns the masked string. A model's own ``mask_callable`` takes priority. With
+   ``None``, Auditlog replaces the first half of the value with asterisks.
+
+   If the path is wrong, you don't get an error until Auditlog first masks a value. See
+   :ref:`mask-callable` for an example.
+
+   .. versionadded:: 3.2.0
 
 Request context
 ---------------
 
-AUDITLOG_DISABLE_REMOTE_ADDR
-****************************
+.. confval:: AUDITLOG_DISABLE_REMOTE_ADDR
+   :type: ``bool``
+   :default: ``False``
 
-When using "AuditlogMiddleware",
-the IP address is logged by default, you can use this setting
-to exclude the IP address from logging.
-It will be considered when ``AUDITLOG_DISABLE_REMOTE_ADDR`` is `True`.
+   Set to ``True`` to stop the middleware from storing IP addresses. ``remote_addr`` is then ``None``.
+   See :ref:`remote-address`.
 
-.. code-block:: python
+   .. versionadded:: 3.0.0
 
-    AUDITLOG_DISABLE_REMOTE_ADDR = True
+.. confval:: AUDITLOG_CID_HEADER
+   :type: ``str`` or ``None``
+   :default: ``"x-correlation-id"``
 
-.. versionadded:: 3.0.0
+   The request header to read the correlation ID from. You can write it as ``x-request-id`` or as
+   ``HTTP_X_REQUEST_ID``. With ``None``, no header is read. See :ref:`correlation-id`.
 
-AUDITLOG_CID_HEADER
-*******************
+   .. versionadded:: 3.0.0
 
-The request header containing the Correlation ID value to use in all log entries created as a result of the request.
-The value can of in the format `HTTP_MY_HEADER` or `my-header`.
+.. confval:: AUDITLOG_CID_GETTER
+   :type: ``str``, callable, or ``None``
+   :default: ``None``
 
-.. versionadded:: 3.0.0
+   A function that returns the correlation ID, or its import path. It takes no arguments. If you set
+   it, Auditlog ignores :confval:`AUDITLOG_CID_HEADER`.
 
-AUDITLOG_CID_GETTER
-*******************
+   If the path is wrong, you don't get an error until Auditlog writes the first entry.
 
-The function to use to retrieve the Correlation ID. The value can be a callable or a string import path.
+   .. versionadded:: 3.0.0
 
-If the value is `None`, the default getter will be used.
+Log entries
+-----------
 
-.. versionadded:: 3.0.0
+.. confval:: AUDITLOG_LOGENTRY_MODEL
+   :type: ``str``
+   :default: ``"auditlog.LogEntry"``
 
-Storage and display
--------------------
+   The model that stores log entries, as ``"app_label.ModelName"``. It must extend ``AbstractLogEntry``.
+   Existing entries aren't moved when you change this, so read :ref:`logentry-model` first.
 
-AUDITLOG_STORE_JSON_CHANGES
-***************************
+   .. versionadded:: 3.4.0
 
-This configuration variable defines whether to store changes as JSON.
+.. confval:: AUDITLOG_STORE_JSON_CHANGES
+   :type: ``bool``
+   :default: ``False``
 
-This means that primitives such as booleans, integers, etc. will be represented using their JSON equivalents.  For example, instead of storing
-`None` as a string, it will be stored as a JSON `null` in the `changes` field.  Same goes for other primitives.
+   Stores numbers, booleans, and ``None`` as JSON values instead of strings. For example, this is how
+   the ID of a new order is stored:
 
-.. versionadded:: 3.2.0
+   .. list-table::
+      :header-rows: 1
 
-AUDITLOG_USE_FK_STRING_REPRESENTATION
-*************************************
+      * - ``False``
+        - ``True``
+      * - ``{'id': ['None', '3']}``
+        - ``{'id': [None, 3]}``
 
-Determines how changes to foreign key fields are recorded in log entries.
+   Dates and ``Decimal`` values are stored as strings either way. Existing entries don't change.
 
-When `True`, changes to foreign key fields are stored using the string representation of related objects.
-When `False` (default), the primary key of the related objects is stored instead.
+   With ``True``, ``changes_str`` raises ``TypeError`` or ``ValueError`` for values that aren't strings, such
+   as the ``None`` in a create. Use :ref:`changes_display_dict <display-values>` instead.
 
-Before version 2.2.0, foreign key changes were stored using the string representation of the related objects.
-Starting from version 2.2.0, the default behavior was updated to store the primary key of the related objects instead.
+   .. versionadded:: 3.2.0
 
-Before:
+.. confval:: AUDITLOG_USE_FK_STRING_REPRESENTATION
+   :type: ``bool``
+   :default: ``False``
 
-.. code-block:: json
+   Stores the ``str()`` of a related object instead of its primary key: ``['Ada', 'Grace']`` instead
+   of ``['1', '2']``. Existing entries don't change.
 
-    { "foreign_key_field": ["foo", "bar"] }
+   .. warning::
 
+       With this setting, Auditlog compares the text, not the key. If you switch an order between two
+       customers who are both named "Ada", nothing is logged. If a customer's name changes in memory,
+       the order may be logged even though it didn't change.
 
-After:
+       To show names without this risk, leave the setting off and read
+       :ref:`changes_display_dict <display-values>`.
 
-.. code-block:: json
+   .. versionadded:: 3.4.0
 
-    { "foreign_key_field": [1, 2] }
+.. confval:: AUDITLOG_CHANGE_DISPLAY_TRUNCATE_LENGTH
+   :type: ``int``
+   :default: ``140``
 
-You can use this option to enable the legacy behavior.
+   The number of characters after which :ref:`changes_display_dict <display-values>` cuts off a value
+   and adds ``...``. Use ``-1`` for no limit, or ``0`` to hide the text. Labels of choices are never cut
+   off. The stored value doesn't change.
 
-.. warning::
+   .. versionadded:: 3.1.0
 
-    This reintroduces a known issue https://github.com/django-commons/django-auditlog/issues/421
-    Commission Error: Causes unnecessary LogEntries even though no update occurrs because the string representation in memory changed
-    Omission Error: More common problem, a related object is updated to another object with the same string representation, no update is logged
+Upgrade from version 2
+----------------------
 
-    Beware of these problem when enabling this setting.
+Use these two settings while you convert entries in a :doc:`two-step upgrade <upgrade>`. Remove them
+afterwards.
 
-.. versionadded:: 3.4.0
+.. confval:: AUDITLOG_TWO_STEP_MIGRATION
+   :type: ``bool``
+   :default: ``False``
 
-AUDITLOG_CHANGE_DISPLAY_TRUNCATE_LENGTH
-***************************************
+   Set to ``True`` to make ``migrate`` skip the conversion of existing entries, so you can convert
+   them later with :ref:`auditlogmigratejson <auditlogmigratejson>`.
 
-This configuration variable defines the truncation behavior for strings in `changes_display_dict`, with a default value of `140` characters.
+   .. versionadded:: 3.0.0
 
-0: The entire string is truncated, resulting in an empty output.
-Positive values (e.g., 5): Truncates the string, keeping only the specified number of characters followed by an ellipsis (...) after the limit.
-Negative values: No truncation occurs, and the full string is displayed.
+.. confval:: AUDITLOG_USE_TEXT_CHANGES_IF_JSON_IS_NOT_PRESENT
+   :type: ``bool``
+   :default: ``False``
 
-.. versionadded:: 3.1.0
+   Set to ``True`` to make ``changes_dict`` read the old text of entries you haven't converted yet.
+   Without it, ``changes_dict`` is empty for those entries.
+
+   .. versionadded:: 3.0.0
 
 Management commands
 -------------------
 
-.. versionadded:: 0.4.0
+Run these commands with ``manage.py``. ``auditlogflush`` deletes old entries, and ``auditlogmigratejson``
+converts entries from version 2.
 
-Auditlog provides the ``auditlogflush`` management command to clear all log entries from the database.
+.. _auditlogflush:
 
-By default, the command asks for confirmation. It is possible to run the command with the ``-y`` or ``--yes`` flag to skip
-confirmation and immediately delete all entries.
-
-You may also specify a date using the ``-b`` or ``--before-date`` option in ISO 8601 format (YYYY-mm-dd) to delete all
-log entries prior to a given date. This may be used to implement time based retention windows.
-
-.. versionadded:: 2.1.0
+auditlogflush: delete entries
+*****************************
 
 .. warning::
 
-    Using the ``auditlogflush`` command deletes log entries permanently and irreversibly from the database.
+    This command permanently deletes log entries. Without ``--before-date``, it deletes all of them.
+
+Delete old entries with ``--before-date``. This removes everything logged before January 1, 2026:
+
+.. code-block:: console
+
+    $ python manage.py auditlogflush --before-date 2026-01-01
+    This action will clear all log entries before 2026-01-01 from the database.
+    Are you sure you want to continue? [y/N]: y
+    Deleted 1204 objects.
+
+Entries from January 1 itself are kept. The day starts at midnight in your project's ``TIME_ZONE``. On
+MySQL, load the `time zone tables
+<https://docs.djangoproject.com/en/stable/ref/databases/#time-zone-definitions>`_ first. Without them, the
+command can finish without deleting anything.
+
+To always keep the last year of history, run the command on a schedule and calculate the date each time.
+``--yes`` skips the question. For example, on Linux:
+
+.. code-block:: console
+
+    python manage.py auditlogflush --yes --before-date "$(date -d '1 year ago' +%F)"
+
+In a crontab, write ``\%F`` instead of ``%F``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Option
+     - Effect
+   * - ``-b``, ``--before-date DATE``
+     - Only delete entries from before this date, written as ``YYYY-MM-DD``.
+   * - ``-y``, ``--yes``
+     - Don't ask for confirmation.
+   * - ``-t``, ``--truncate``
+     - Empty the whole table with ``TRUNCATE``, which is faster for large tables. It doesn't work on
+       SQLite or together with ``--before-date``. *Added in version 3.1.0.*
+
+.. _auditlogmigratejson:
+
+auditlogmigratejson: convert entries
+************************************
+
+Convert entries from version 2 to the JSON format of version 3. You only need this command in a
+:doc:`two-step upgrade <upgrade>`. It skips entries that are already converted, so you can run it more
+than once.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Option
+     - Effect
+   * - ``--check``
+     - Show how many entries are left, without converting them.
+   * - ``-b``, ``--batch-size NUMBER``
+     - Entries to convert at a time. The default is ``500``. Use ``0`` to convert all of them in one
+       batch.
+   * - ``-d``, ``--database ENGINE``
+     - Convert with a single SQL statement instead of batches. Only ``postgres`` works, and only if every
+       entry contains valid JSON. The command also accepts ``mysql`` and ``oracle``, but stops with an
+       error. On those databases, leave this option out.
+
+.. versionadded:: 3.0.0
