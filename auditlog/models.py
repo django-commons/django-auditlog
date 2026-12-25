@@ -517,11 +517,7 @@ class AbstractLogEntry(models.Model):
                     elif field_type in ["ForeignKey", "OneToOneField"]:
                         value = self._get_changes_display_for_fk_field(field, value)
 
-                    truncate_at = settings.AUDITLOG_CHANGE_DISPLAY_TRUNCATE_LENGTH
-                    if 0 <= truncate_at < len(value):
-                        value = value[:truncate_at] + ("..." if truncate_at > 0 else "")
-
-                    values_display.append(value)
+                    values_display.append(self._truncate_changes_display(value))
 
             # Use verbose_name from mapping if available, otherwise determine from field
             if model_fields and field.name in model_fields["mapping_fields"]:
@@ -558,7 +554,14 @@ class AbstractLogEntry(models.Model):
         for key, label in choices:
             if key == parsed:
                 return str(label)
-        return str(value)
+        return self._truncate_changes_display(str(value))
+
+    @staticmethod
+    def _truncate_changes_display(value: str) -> str:
+        truncate_at = settings.AUDITLOG_CHANGE_DISPLAY_TRUNCATE_LENGTH
+        if 0 <= truncate_at < len(value):
+            value = value[:truncate_at] + ("..." if truncate_at > 0 else "")
+        return value
 
     def _get_changes_display_for_fk_field(
         self, field: models.ForeignKey | models.OneToOneField, value: Any

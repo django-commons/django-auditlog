@@ -1748,6 +1748,11 @@ class TicketModelTest(TestCase):
         self.obj.save()
         self.assertEqual(self.latest_change("priority"), ["Low", "9"])
 
+    def test_changes_display_dict_long_value_without_choice(self):
+        self.obj.allowed_priorities = "x" * 200
+        self.obj.save()
+        self.assertEqual(self.latest_change("allowed priorities")[1], "x" * 140 + "...")
+
     def test_changes_display_dict_null_with_choices(self):
         self.obj.priority = None
         self.obj.save()
