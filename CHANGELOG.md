@@ -5,6 +5,7 @@
 #### Improvements
 
 - Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
+- Make `AuditlogMiddleware` sync and async capable so it no longer forces an async middleware chain to run synchronously ([#864](https://github.com/django-commons/django-auditlog/pull/864))
 
 #### Fixes
 
