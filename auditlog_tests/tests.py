@@ -2621,6 +2621,27 @@ class TestModelSerialization(TestCase):
             },
         )
 
+    def test_serializes_data_on_delete_with_deferred_fields(self):
+        with freezegun.freeze_time(self.test_date):
+            instance = SerializeThisModel.objects.create(
+                label="test label",
+                timestamp=self.test_date,
+                nullable=4,
+                nested={"foo": True, "bar": False},
+            )
+
+        obj_id = int(instance.id)
+        deferred_instance = SerializeThisModel.objects.defer("label").get(pk=obj_id)
+        delete_date = self.test_date + datetime.timedelta(days=4)
+        with freezegun.freeze_time(delete_date):
+            deferred_instance.delete()
+
+        log = LogEntry.objects.filter(object_id=obj_id, timestamp=delete_date).first()
+        self.assertTrue(isinstance(log, LogEntry))
+        self.assertEqual(log.action, LogEntry.Action.DELETE)
+        self.assertNotIn("label", log.serialized_data["fields"])
+        self.assertEqual(log.serialized_data["fields"]["nullable"], 4)
+
     def test_serialize_string_representations(self):
         with freezegun.freeze_time(self.test_date):
             instance = SerializeThisModel.objects.create(

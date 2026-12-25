@@ -235,12 +235,30 @@ class LogEntryManager(models.Manager):
             return None
 
         model_fields = auditlog.get_model_fields(instance.__class__)
-        kwargs = opts.get("serialize_kwargs", {})
+        kwargs = dict(opts.get("serialize_kwargs", {}))
 
         if opts["serialize_auditlog_fields_only"]:
             kwargs.setdefault(
                 "fields", self._get_applicable_model_fields(instance, model_fields)
             )
+
+        deferred_fields = instance.get_deferred_fields()
+        if deferred_fields:
+            deferred_names = {
+                field.name
+                for field in instance._meta.fields
+                if field.attname in deferred_fields
+            } | deferred_fields
+            if kwargs.get("fields") is not None:
+                kwargs["fields"] = [
+                    f for f in kwargs["fields"] if f not in deferred_names
+                ]
+            else:
+                kwargs["fields"] = [
+                    field.name
+                    for field in instance._meta.fields
+                    if field.attname not in deferred_fields
+                ]
 
         instance_copy = self._get_copy_with_python_typed_fields(instance)
         data = dict(
@@ -267,8 +285,9 @@ class LogEntryManager(models.Manager):
             instance_copy = deepcopy(instance)
         except TypeError:
             instance_copy = instance
+        deferred_fields = instance_copy.get_deferred_fields()
         for field in instance_copy._meta.fields:
-            if not field.is_relation:
+            if not field.is_relation and field.attname not in deferred_fields:
                 value = getattr(instance_copy, field.name)
                 try:
                     setattr(instance_copy, field.name, field.to_python(value))
