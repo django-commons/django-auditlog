@@ -17,12 +17,21 @@ Contents
 --------
 
 .. toctree::
+   :caption: Guide
    :maxdepth: 2
 
    installation
    usage
-   upgrade
+   context
+   history
+
+.. toctree::
+   :caption: Reference
+   :maxdepth: 2
+
+   settings
    internals
+   upgrade
 
 
 Contribute to Auditlog
