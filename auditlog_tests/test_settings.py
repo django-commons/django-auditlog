@@ -84,6 +84,11 @@ elif TEST_DB_BACKEND == "sqlite3":
 else:
     raise ValueError(f"Unsupported database backend: {TEST_DB_BACKEND}")
 
+# Second database on the same server, for the multi-database tests.
+DATABASES["other"] = {**DATABASES["default"]}
+if DATABASES["other"]["NAME"] != ":memory:":
+    DATABASES["other"]["NAME"] += "_other"
+
 TEMPLATES = [
     {
         "APP_DIRS": True,

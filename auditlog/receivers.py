@@ -57,7 +57,27 @@ def log_update(sender, instance, **kwargs):
     """
     if not instance._state.adding and instance.pk is not None:
         update_fields = kwargs.get("update_fields", None)
-        old = _get_manager_from_settings(sender).filter(pk=instance.pk).first()
+        # Compare with the row that is about to be overwritten. At pre_save time
+        # instance._state.db is still the database the instance was loaded from,
+        # which may be a lagging replica; `using` is the one being written to.
+        using = kwargs.get("using") or instance._state.db
+        old = (
+            _get_manager_from_settings(sender)
+            .using(using)
+            .filter(pk=instance.pk)
+            .first()
+        )
+        if (
+            old is None
+            and using != instance._state.db
+            # The configured manager may hide an existing row.
+            and not sender._meta.base_manager.using(using)
+            .filter(pk=instance.pk)
+            .exists()
+        ):
+            # The instance is being copied to a database that does not have it yet.
+            # That is an insert, which log_create records.
+            return
         _create_log_entry(
             action=get_logentry_model().Action.UPDATE,
             instance=instance,
