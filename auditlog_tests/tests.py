@@ -64,6 +64,7 @@ from test_app.models import (
     SimpleModel,
     SimpleNonManagedModel,
     SwappedManagerModel,
+    TicketModel,
     UUIDPrimaryKeyModel,
 )
 
@@ -1402,7 +1403,7 @@ class RegisterModelSettingsTest(TestCase):
 
         self.assertTrue(self.test_auditlog.contains(SimpleExcludeModel))
         self.assertTrue(self.test_auditlog.contains(ChoicesFieldModel))
-        self.assertEqual(len(self.test_auditlog.get_models()), 36)
+        self.assertEqual(len(self.test_auditlog.get_models()), 37)
 
     def test_register_models_register_model_with_attrs(self):
         self.test_auditlog._register_models(
@@ -1718,6 +1719,44 @@ class ChoicesFieldModelTest(TestCase):
         obj.save()
         history = obj.history.get()
         assert "related_models" in history.changes_display_dict
+
+
+class TicketModelTest(TestCase):
+    def setUp(self):
+        self.obj = TicketModel.objects.create(priority="3")
+
+    def latest_change(self, field_name):
+        return self.obj.history.latest().changes_display_dict[field_name]
+
+    def test_changes_display_dict_digit_choices(self):
+        self.obj.priority = "1"
+        self.obj.save()
+        self.assertEqual(self.latest_change("priority"), ["Low", "High"])
+
+    def test_changes_display_dict_grouped_choices(self):
+        self.obj.status = "done"
+        self.obj.save()
+        self.assertEqual(self.latest_change("status"), ["New", "Done"])
+
+    def test_changes_display_dict_list_of_digit_choices(self):
+        self.obj.allowed_priorities = ["1", "3"]
+        self.obj.save()
+        self.assertEqual(self.latest_change("allowed priorities")[1], "High, Low")
+
+    def test_changes_display_dict_value_without_choice(self):
+        self.obj.priority = "9"
+        self.obj.save()
+        self.assertEqual(self.latest_change("priority"), ["Low", "9"])
+
+    def test_changes_display_dict_long_value_without_choice(self):
+        self.obj.allowed_priorities = "x" * 200
+        self.obj.save()
+        self.assertEqual(self.latest_change("allowed priorities")[1], "x" * 140 + "...")
+
+    def test_changes_display_dict_null_with_choices(self):
+        self.obj.priority = None
+        self.obj.save()
+        self.assertEqual(self.latest_change("priority"), ["Low", "None"])
 
 
 class CharFieldTextFieldModelTest(TestCase):

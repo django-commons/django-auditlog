@@ -9,6 +9,7 @@
 #### Fixes
 
 - Handle non-integer `resource_type` values in the admin filter instead of returning HTTP 500 ([#844](https://github.com/django-commons/django-auditlog/pull/844))
+- Fix `changes_display_dict` showing "None" for choices with digit keys, grouped choices and values that are no longer a choice
 
 ## 3.4.3 (2026-12-13)
 
