@@ -9,6 +9,7 @@
 #### Fixes
 
 - Handle non-integer `resource_type` values in the admin filter instead of returning HTTP 500 ([#844](https://github.com/django-commons/django-auditlog/pull/844))
+- Look up the old instance in the database being saved to, so diffs are correct in multi-database setups ([#758](https://github.com/django-commons/django-auditlog/issues/758))
 
 ## 3.4.3 (2026-12-13)
 

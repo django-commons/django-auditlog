@@ -75,6 +75,7 @@ from auditlog.diff import mask_str, model_instance_diff
 from auditlog.filters import ResourceTypeFilter
 from auditlog.middleware import AuditlogMiddleware
 from auditlog.models import DEFAULT_OBJECT_REPR
+from auditlog.receivers import log_update
 from auditlog.registry import AuditlogModelRegistry, AuditLogRegistrationError, auditlog
 from auditlog.signals import post_log, pre_log
 
@@ -3080,6 +3081,100 @@ class ModelManagerTest(TestCase):
         log = LogEntry.objects.get_for_object(self.public).first()
         self.assertEqual(log.action, LogEntry.Action.UPDATE)
         self.assertEqual(log.changes_dict["name"], ["Public", "Updated"])
+
+
+class ReplicaRouter:
+    """Read SimpleModel from "other" and write it to "default"."""
+
+    def db_for_read(self, model, **hints):
+        return "other" if model is SimpleModel else None
+
+    def db_for_write(self, model, **hints):
+        return "default" if model is SimpleModel else None
+
+
+class MultiDatabaseUpdateTest(TestCase):
+    """The old instance is looked up in the database that is being saved to."""
+
+    databases = {"default", "other"}
+    pk = 1000
+
+    def create(self, using, model=SimpleModel, **fields):
+        with disable_auditlog():
+            return model._base_manager.using(using).create(pk=self.pk, **fields)
+
+    def assertLogged(self, obj, action, field, change):
+        """Assert that there is exactly one log entry, with the given change."""
+        entry = LogEntry.objects.get_for_object(obj).get()
+        self.assertEqual(entry.action, action)
+        self.assertEqual(entry.changes_dict[field], change)
+        return entry
+
+    def test_update_in_other_database(self):
+        obj = self.create("other", text="old")
+        obj.text = "new"
+        obj.save()
+
+        entry = self.assertLogged(obj, LogEntry.Action.UPDATE, "text", ["old", "new"])
+        self.assertEqual(list(entry.changes_dict), ["text"])
+
+    def test_update_with_same_pk_in_default_database(self):
+        self.create("default", text="unrelated")
+        obj = self.create("other", text="old")
+        obj.text = "new"
+        obj.save()
+
+        self.assertLogged(obj, LogEntry.Action.UPDATE, "text", ["old", "new"])
+
+    @override_settings(AUDITLOG_USE_BASE_MANAGER=True)
+    def test_update_in_other_database_with_base_manager(self):
+        obj = self.create("other", SwappedManagerModel, is_secret=True, name="old")
+        obj.name = "new"
+        obj.save()
+
+        self.assertLogged(obj, LogEntry.Action.UPDATE, "name", ["old", "new"])
+
+    def test_update_loaded_from_lagging_replica(self):
+        self.create("default", text="current")
+        self.create("other", text="stale")
+        with override_settings(DATABASE_ROUTERS=[ReplicaRouter()]):
+            obj = SimpleModel.objects.get(pk=self.pk)
+            self.assertEqual(obj.text, "stale")
+            obj.text = "new"
+            obj.save()
+
+        self.assertLogged(obj, LogEntry.Action.UPDATE, "text", ["current", "new"])
+
+    def test_save_using_database_with_existing_row(self):
+        obj = self.create("default", text="in default")
+        self.create("other", text="in other")
+        obj.text = "new"
+        obj.save(using="other")
+
+        self.assertLogged(obj, LogEntry.Action.UPDATE, "text", ["in other", "new"])
+
+    def test_save_using_database_without_row(self):
+        """Copying an instance to another database is logged once, as a creation."""
+        obj = self.create("default", text="copied")
+        obj.save(using="other")
+
+        self.assertLogged(obj, LogEntry.Action.CREATE, "text", ["None", "copied"])
+
+    def test_save_using_database_with_row_hidden_by_default_manager(self):
+        """An existing row the manager hides is still an update, from unknown values."""
+        obj = self.create("default", SwappedManagerModel, is_secret=True, name="old")
+        self.create("other", SwappedManagerModel, is_secret=True, name="old")
+        obj.name = "new"
+        obj.save(using="other")
+
+        self.assertLogged(obj, LogEntry.Action.UPDATE, "name", ["None", "new"])
+
+    def test_receiver_called_without_using(self):
+        obj = self.create("other", text="old")
+        obj.text = "new"
+        log_update(sender=SimpleModel, instance=obj)
+
+        self.assertLogged(obj, LogEntry.Action.UPDATE, "text", ["old", "new"])
 
 
 class BaseManagerSettingTest(TestCase):
