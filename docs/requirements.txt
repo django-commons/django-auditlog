@@ -2,5 +2,6 @@
 django>=4.2,<4.3
 sphinx
 shibuya
+myst-parser
 psycopg2-binary
 mysqlclient==2.2.5

@@ -32,6 +32,7 @@ Contents
    settings
    internals
    upgrade
+   Changelog <changelog>
 
 
 Contribute to Auditlog
