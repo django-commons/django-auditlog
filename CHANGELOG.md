@@ -2,8 +2,13 @@
 
 ## Next Release
 
+#### Improvements
+
+- Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
+
 #### Fixes
 
+- Handle non-integer `resource_type` values in the admin filter instead of returning HTTP 500 ([#844](https://github.com/django-commons/django-auditlog/pull/844))
 - Record many-to-many changes on each affected instance of the registered model when editing from the other side of the relationship ([#665](https://github.com/django-commons/django-auditlog/issues/665), [#632](https://github.com/django-commons/django-auditlog/issues/632))
 
 ## 3.4.3 (2026-12-13)
