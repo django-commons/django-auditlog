@@ -17,12 +17,28 @@ Contents
 --------
 
 .. toctree::
+   :caption: Guide
    :maxdepth: 2
 
    installation
    usage
-   upgrade
+   context
+   history
+
+.. toctree::
+   :caption: Reference
+   :maxdepth: 2
+
+   settings
    internals
+
+.. toctree::
+   :caption: Project
+   :maxdepth: 2
+
+   upgrade
+   Changelog <changelog>
+   Issues <https://github.com/django-commons/django-auditlog/issues>
 
 
 Contribute to Auditlog

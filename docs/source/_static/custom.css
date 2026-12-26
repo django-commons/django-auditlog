@@ -1,0 +1,13 @@
+.localtoc a {
+  overflow-wrap: anywhere;
+}
+
+dl.confval dl.field-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 0.75rem;
+}
+
+dl.confval dl.field-list dd {
+  margin: 0;
+}

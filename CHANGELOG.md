@@ -2,30 +2,31 @@
 
 ## Next Release
 
-#### Improvements
+### Improvements
 
 - Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
+- Restructure the documentation and switch to the Shibuya theme ([#884](https://github.com/django-commons/django-auditlog/pull/884))
 
-#### Fixes
+### Fixes
 
 - Handle non-integer `resource_type` values in the admin filter instead of returning HTTP 500 ([#844](https://github.com/django-commons/django-auditlog/pull/844))
 
 ## 3.4.3 (2026-12-13)
 
-#### Fixes
+### Fixes
 
 - Exclude `sessions.Session` from `AUDITLOG_INCLUDE_ALL_MODELS`
 
 ## 3.4.2 (2026-11-08)
 
-#### Improvements
+### Improvements
 
 - Add support for Python 3.14 and Django 6.0 ([#827](https://github.com/django-commons/django-auditlog/pull/827))
 - Add support for Django 6.1 ([#854](https://github.com/django-commons/django-auditlog/pull/854))
 - Add German (de) locale ([#831](https://github.com/django-commons/django-auditlog/pull/831))
 - Switch from Jazzband to Django Commons and use PyPI Trusted Publishing ([#851](https://github.com/django-commons/django-auditlog/pull/851))
 
-#### Fixes
+### Fixes
 
 - Fix `KeyError` in `changes_str` for many-to-many field changes ([#798](https://github.com/django-commons/django-auditlog/pull/798))
 - Fix creation of an unnecessary `auditlog_logentry` table when using a custom log entry model on fresh installs ([#805](https://github.com/django-commons/django-auditlog/pull/805))
@@ -33,27 +34,27 @@
 
 ## 3.4.1 (2025-12-13)
 
-#### Fixes
+### Fixes
 
 - Fix AttributeError when AUDITLOG_LOGENTRY_MODEL is not set ([#789](https://github.com/jazzband/django-auditlog/pull/789))
 
 ## 3.4.0 (2025-12-04)
 
-#### Improvements
+### Improvements
 
 - feat: Add CustomLogEntry model support and update tests ([#764)](https://github.com/jazzband/django-auditlog/pull/764)) 
 - feat: Add `AUDITLOG_USE_FK_STRING_REPRESENTATION` setting that controls how foreign key changes are represented ([#779)](https://github.com/jazzband/django-auditlog/pull/779))
 - Add `AUDITLOG_USE_BASE_MANAGER` setting to override default manager use ([#766](https://github.com/jazzband/django-auditlog/pull/766))
 - Drop 'Python 3.9' support ([#773](https://github.com/jazzband/django-auditlog/pull/773))
 
-#### Fixes
+### Fixes
 
 - Make diffing more robust for polymorphic models ([#784](https://github.com/jazzband/django-auditlog/pull/784))
 - Amend setup configuration to include non-python package files ([#769](https://github.com/jazzband/django-auditlog/pull/769))
 
 ## 3.3.0 (2025-09-18)
 
-#### Improvements
+### Improvements
 
 - CI: Extend CI and local test coverage to MySQL and SQLite ([#744](https://github.com/jazzband/django-auditlog/pull/744))
 - feat: Add audit log history view to Django Admin. ([#743](https://github.com/jazzband/django-auditlog/pull/743))
@@ -62,36 +63,36 @@
 
 ## 3.2.1 (2025-07-03)
 
-#### Improvements
+### Improvements
 
 - Confirm Django 5.2 support. ([#730](https://github.com/jazzband/django-auditlog/pull/730))
 
-#### Fixes
+### Fixes
 
 - fix: ```AUDITLOG_STORE_JSON_CHANGES=True``` was not respected during updates and deletions. ([#732](https://github.com/jazzband/django-auditlog/pull/732))
 
 ## 3.2.0 (2025-06-26)
 
-#### Improvements
+### Improvements
 
 - feat: Support storing JSON in the changes field when ```AUDITLOG_STORE_JSON_CHANGES``` is enabled.  ([#719](https://github.com/jazzband/django-auditlog/pull/719))
 - feat: Added `AUDITLOG_MASK_CALLABLE` setting to allow custom masking functions ([#725](https://github.com/jazzband/django-auditlog/pull/725))
 
 ## 3.1.2 (2025-04-26)
 
-#### Fixes
+### Fixes
 
 - CI: Pine twine and setuptools to fix release
 
 ## 3.1.1 (2025-04-16)
 
-#### Fixes
+### Fixes
 
 - CI: Add required pkginfo to release workflow
 
 ## 3.1.0 (2025-04-15)
 
-#### Improvements
+### Improvements
 
 - feat: Support masking field names globally when ```AUDITLOG_INCLUDE_ALL_MODELS``` is enabled
 via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband/django-auditlog/pull/702))
@@ -103,7 +104,7 @@ via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband
 - Drop Python 3.8 support. ([#678](https://github.com/jazzband/django-auditlog/pull/678))
 - Confirm Django 5.1 support and drop Django 3.2 support. ([#677](https://github.com/jazzband/django-auditlog/pull/677))
 
-#### Fixes
+### Fixes
 
 - fix: Use sender instead of receiver for `m2m_changed` signal ID to prevent duplicate entries for models that share a related model. ([#686](https://github.com/jazzband/django-auditlog/pull/686))
 - Fixed a problem when setting `Value(None)` in `JSONField` ([#646](https://github.com/jazzband/django-auditlog/pull/646))
@@ -113,17 +114,17 @@ via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband
 
 ## 3.0.0 (2024-04-12)
 
-#### Fixes
+### Fixes
 
 - Fixed logging problem related to django translation before logging ([#624](https://github.com/jazzband/django-auditlog/pull/624))
 - Fixed manuall logging when model is not registered ([#627](https://github.com/jazzband/django-auditlog/pull/627))
 
-#### Improvements
+### Improvements
 - feat: Excluding ip address when `AUDITLOG_DISABLE_REMOTE_ADDR` is set to True ([#620](https://github.com/jazzband/django-auditlog/pull/620))
 
 ## 3.0.0-beta.4 (2024-01-02)
 
-#### Improvements
+### Improvements
 
 - feat: If any receiver returns False, no logging will be made. This can be useful if logging should be conditionally enabled / disabled ([#590](https://github.com/jazzband/django-auditlog/pull/590))
 - Django: Confirm Django 5.0 support ([#598](https://github.com/jazzband/django-auditlog/pull/598))
@@ -131,33 +132,33 @@ via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband
 
 ## 3.0.0-beta.3 (2023-11-13)
 
-#### Improvements
+### Improvements
 
 - Python: Confirm Python 3.12 support ([#572](https://github.com/jazzband/django-auditlog/pull/572))
 - feat: `thread.local` replaced with `ContextVar` to improve context managers in Django 4.2+
 
-#### Fixes
+### Fixes
 
 - fix: Handle `ObjectDoesNotExist` in evaluation of `object_repr` ([#592](https://github.com/jazzband/django-auditlog/pull/592))
 
 ## 3.0.0-beta.2 (2023-10-05)
 
-#### Breaking Changes
+### Breaking Changes
 - feat: stop deleting old log entries when a model with the same pk is created (i.e. the pk value is reused) ([#559](https://github.com/jazzband/django-auditlog/pull/559))
 
-#### Fixes
+### Fixes
 * fix: only fire the `post_log` signal when the log is created or when there is an error in the process ([#561](https://github.com/jazzband/django-auditlog/pull/561))
 * fix: don't set the correlation_id if the `AUDITLOG_CID_GETTER` is `None` ([#565](https://github.com/jazzband/django-auditlog/pull/565))
 
 ## 3.0.0-beta.1 (2023-08-29)
 
-#### Breaking Changes
+### Breaking Changes
 
 - feat: Change `LogEntry.change` field type to `JSONField` rather than `TextField`. This change include a migration that may take time to run depending on the number of records on your `LogEntry` table ([#407](https://github.com/jazzband/django-auditlog/pull/407))([#495](https://github.com/jazzband/django-auditlog/pull/495))
 - Python: Drop support for Python 3.7 ([#546](https://github.com/jazzband/django-auditlog/pull/546))
 - feat: Set `AuditlogHistoryField.delete_related` to `False` by default. This is different from the default configuration of Django's `GenericRelation`, but we should not erase the audit log of objects on deletion by default. ([#557](https://github.com/jazzband/django-auditlog/pull/557))
 
-#### Improvements
+### Improvements
 
 - Changes the view when it has changes in fields `JSONField`. The `JSONField.encoder` is assigned to `json.dumps`. ([#489](https://github.com/jazzband/django-auditlog/pull/489))
 - feat: Added support for Correlation ID. ([#481](https://github.com/jazzband/django-auditlog/pull/481))
@@ -166,7 +167,7 @@ via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband
 - feat: Support excluding field names globally when ```AUDITLOG_INCLUDE_ALL_MODELS``` is enabled. ([#498](https://github.com/jazzband/django-auditlog/pull/498))
 - feat: Improved auto model registration to include auto-created models and exclude non-managed models, and automatically register m2m fields for models. ([#550](https://github.com/jazzband/django-auditlog/pull/550))
 
-#### Fixes
+### Fixes
 
 - fix: Audit changes to FK fields when saved using `*_id` naming. ([#525](https://github.com/jazzband/django-auditlog/pull/525))
 - fix: Fix a bug in audit log admin page when `USE_TZ=False`. ([#511](https://github.com/jazzband/django-auditlog/pull/511))
@@ -178,19 +179,19 @@ via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband
 
 ## 2.2.2 (2023-01-16)
 
-#### Fixes
+### Fixes
 - fix: revert [#449](https://github.com/jazzband/django-auditlog/pull/449) "Make log entries read-only in the admin" as it breaks deletion of any auditlogged model through the admin when `AuditlogHistoryField` is used. ([#496](https://github.com/jazzband/django-auditlog/pull/496))
 
 ## 2.2.1 (2022-11-28)
 
-#### Fixes
+### Fixes
 
 - fix: Make log entries read-only in the admin. ([#449](https://github.com/jazzband/django-auditlog/pull/449))
 - fix: Handle IPv6 addresses in `X-Forwarded-For`. ([#457](https://github.com/jazzband/django-auditlog/pull/457))
 
 ## 2.2.0 (2022-10-07)
 
-#### Improvements
+### Improvements
 - feat: Add `ACCESS` action to `LogEntry` model and allow object access to be logged. ([#436](https://github.com/jazzband/django-auditlog/pull/436))
 - feat: Add `serialized_data` field on `LogEntry` model. ([#412](https://github.com/jazzband/django-auditlog/pull/412))
 - feat: Display the field name as it would be displayed in Django Admin or use `mapping_field` if available [#428](https://github.com/jazzband/django-auditlog/pull/428)
@@ -199,7 +200,7 @@ via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband
 - Python: Confirm Python 3.11 support ([#447](https://github.com/jazzband/django-auditlog/pull/447))
 - feat: Replace the `django.utils.timezone.utc` by `datetime.timezone.utc`. [#448](https://github.com/jazzband/django-auditlog/pull/448)
 
-#### Fixes
+### Fixes
 
 - fix: Foreign key values are used to check for changes in related fields instead of object representations. When changes are detected, the foreign key value is persisted in `LogEntry.changes` field instead of object representations. ([#420](https://github.com/jazzband/django-auditlog/pull/420))
 - fix: Display `created` timestamp in server timezone ([#404](https://github.com/jazzband/django-auditlog/pull/404))
@@ -209,18 +210,18 @@ via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband
 
 ## 2.1.1 (2022-07-27)
 
-#### Improvements
+### Improvements
 
 - feat: Display the diff for deleted objects in the admin ([#396](https://github.com/jazzband/django-auditlog/pull/396))
 - Django: Confirm Django 4.1 support ([#406](https://github.com/jazzband/django-auditlog/pull/406))
 
-#### Fixes
+### Fixes
 
 - fix: Pin `python-dateutil` to 2.7.0 or higher for compatibility with Python 3.10 ([#401](https://github.com/jazzband/django-auditlog/pull/401))
 
 ## 2.1.0 (2022-06-27)
 
-#### Improvements
+### Improvements
 
 - feat: Add `--before-date` option to `auditlogflush` to support retention windows ([#365](https://github.com/jazzband/django-auditlog/pull/365))
 - feat: Add db_index to the `LogEntry.timestamp` column ([#364](https://github.com/jazzband/django-auditlog/pull/364))
@@ -228,7 +229,7 @@ via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband
 - Context manager set_actor() for use in Celery tasks ([#262](https://github.com/jazzband/django-auditlog/pull/262))
 - Tracking of changes in many-to-many fields ([#309](https://github.com/jazzband/django-auditlog/pull/309))
 
-#### Fixes
+### Fixes
 
 - Fix inconsistent changes with JSONField ([#355](https://github.com/jazzband/django-auditlog/pull/355))
 - Disable `add` button in admin ui ([#378](https://github.com/jazzband/django-auditlog/pull/378))
@@ -236,14 +237,14 @@ via `AUDITLOG_MASK_TRACKING_FIELDS` setting. ([#702](https://github.com/jazzband
 
 ## 2.0.0 (2022-05-09)
 
-#### Improvements
+### Improvements
 
 - feat: enable use of replica database (delegating the choice to `DATABASES_ROUTER`) ([#359](https://github.com/jazzband/django-auditlog/pull/359))
 - Add `mask_fields` argument in `register` to mask sensitive information when logging ([#310](https://github.com/jazzband/django-auditlog/pull/310))
 - Django: Drop 2.2 support. `django_jsonfield_backport` is not required anymore ([#370](https://github.com/jazzband/django-auditlog/pull/370))
 - Remove `default_app_config` configuration ([#372](https://github.com/jazzband/django-auditlog/pull/372))
 
-#### Important notes
+### Important notes
 
 - LogEntry no longer save to same database instance is using
 
