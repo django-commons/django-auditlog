@@ -392,7 +392,7 @@ class AbstractLogEntry(models.Model):
 
     class Meta:
         abstract = True
-        get_latest_by = "timestamp"
+        get_latest_by = ["timestamp", "pk"]
         ordering = ["-timestamp"]
         verbose_name = _("log entry")
         verbose_name_plural = _("log entries")

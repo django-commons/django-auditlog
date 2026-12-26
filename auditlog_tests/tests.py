@@ -244,6 +244,20 @@ class SimpleModelTest(TestCase):
             log_entry._state.db, "default", msg=msg
         )  # must be created in default database
 
+    def test_latest_and_earliest_tie_break_on_pk(self):
+        with freezegun.freeze_time("2024-01-02 03:04:05Z"):
+            obj = SimpleModel.objects.create(text="original")
+            obj.text = "new"
+            obj.save()
+
+        entries = list(obj.history.order_by("pk"))
+        self.assertEqual(len(entries), 2)
+        self.assertEqual(entries[0].timestamp, entries[1].timestamp)
+        self.assertEqual(obj.history.latest().pk, entries[1].pk)
+        self.assertEqual(obj.history.latest().action, LogEntry.Action.UPDATE)
+        self.assertEqual(obj.history.earliest().pk, entries[0].pk)
+        self.assertEqual(obj.history.earliest().action, LogEntry.Action.CREATE)
+
     def test_default_timestamp(self):
         start = django_timezone.now()
         self.test_recreate()
