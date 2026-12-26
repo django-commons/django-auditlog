@@ -9,6 +9,7 @@
 #### Fixes
 
 - Handle non-integer `resource_type` values in the admin filter instead of returning HTTP 500 ([#844](https://github.com/django-commons/django-auditlog/pull/844))
+- Break timestamp ties by primary key for `history.latest()` and `history.earliest()` so an update recorded in the same timestamp as the create is returned as latest ([#885](https://github.com/django-commons/django-auditlog/issues/885))
 
 ## 3.4.3 (2026-12-13)
 
