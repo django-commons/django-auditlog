@@ -671,6 +671,24 @@ Django Admin integration
 When ``auditlog`` is added to your ``INSTALLED_APPS`` setting a customized admin class is active providing an enhanced
 Django Admin interface for log entries.
 
+**AUDITLOG_ADMIN_SEARCH_FIELDS**
+
+The fields searched by the log entry admin. By default the admin searches ``timestamp``, ``object_repr``,
+``changes`` and the actor's first name, last name and username. These are ``LIKE '%...%'`` lookups that can't use
+an index, so on a large log entry table every search scans the whole table.
+
+Set this to a list of fields to search only those, or to an empty list to remove the search box::
+
+    AUDITLOG_ADMIN_SEARCH_FIELDS = ["object_repr", "=object_pk"]
+
+    # or disable search completely
+    AUDITLOG_ADMIN_SEARCH_FIELDS = []
+
+The values use Django's ``search_fields`` syntax, so prefixes such as ``=`` (exact match) and ``^`` (starts with) work.
+The default is ``None``, which keeps the built-in fields.
+
+.. versionadded:: 3.5.0
+
 Audit log history view
 ----------------------
 

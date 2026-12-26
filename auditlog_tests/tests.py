@@ -1874,6 +1874,35 @@ class AdminPanelTest(TestCase):
         self.assertTrue(self.admin.has_delete_permission(delete_object_request, log))
         self.assertFalse(self.admin.has_delete_permission(delete_log_request, log))
 
+    def _search(self, query):
+        self.client.force_login(self.user)
+        res = self.client.get(f"/{self.admin_path_prefix}/", {"q": query})
+        self.assertEqual(res.status_code, 200)
+        return res
+
+    def test_search_fields_default(self):
+        request = RequestFactory().get(f"/{self.admin_path_prefix}/")
+        self.assertEqual(
+            self.admin.get_search_fields(request), self.admin.search_fields
+        )
+        # "changes" is searched by default
+        res = self._search("For admin logentry test")
+        self.assertEqual(res.context["cl"].result_count, 1)
+
+    @override_settings(AUDITLOG_ADMIN_SEARCH_FIELDS=["action"])
+    def test_search_fields_setting(self):
+        request = RequestFactory().get(f"/{self.admin_path_prefix}/")
+        self.assertEqual(self.admin.get_search_fields(request), ["action"])
+        # "changes" is no longer searched
+        res = self._search("For admin logentry test")
+        self.assertEqual(res.context["cl"].result_count, 0)
+
+    @override_settings(AUDITLOG_ADMIN_SEARCH_FIELDS=[])
+    def test_search_disabled(self):
+        res = self._search("For admin logentry test")
+        self.assertNotContains(res, 'id="searchbar"')
+        self.assertEqual(res.context["cl"].result_count, LogEntry.objects.count())
+
     def _list_filter_params(self, request):
         # Match ChangeList: Django 5.0+ uses lists(), 4.2 uses items() strings.
         # QueryDict.pop() returns a list; Django 4.2 SimpleListFilter stores that as-is.

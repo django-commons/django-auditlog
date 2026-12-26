@@ -4,6 +4,7 @@
 
 #### Improvements
 
+- Add `AUDITLOG_ADMIN_SEARCH_FIELDS` setting to change or disable the log entry admin search fields ([#816](https://github.com/django-commons/django-auditlog/issues/816))
 - Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
 
 #### Fixes
