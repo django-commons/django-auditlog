@@ -207,9 +207,9 @@ class AuditlogModelRegistry:
             )
         if self._m2m:
             for field_name in self._registry[model]["m2m_fields"]:
-                receiver = make_log_m2m_changes(field_name)
-                self._m2m_signals[model][field_name] = receiver
                 field = getattr(model, field_name)
+                receiver = make_log_m2m_changes(field_name, field.reverse)
+                self._m2m_signals[model][field_name] = receiver
                 m2m_model = getattr(field, "through")
 
                 m2m_changed.connect(
