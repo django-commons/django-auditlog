@@ -1818,6 +1818,22 @@ class AdminPanelTest(TestCase):
         res = self.client.get(f"/{self.admin_path_prefix}/{log_pk}/history/")
         self.assertEqual(res.status_code, 200)
 
+    def test_resource_url_is_plain_text_for_deleted_object(self):
+        create_entry = self.obj.history.latest()
+        self.obj.delete()
+        delete_entry = LogEntry.objects.get(action=LogEntry.Action.DELETE)
+        with patch(
+            "auditlog.mixins.urlresolvers.reverse",
+            return_value="/admin/tests/simplemodel/1/change/",
+        ) as reverse:
+            link = self.admin.resource_url(create_entry)
+            self.assertIn('<a href="/admin/tests/simplemodel/1/change/">', link)
+            self.assertEqual(reverse.call_count, 1)
+            self.assertEqual(
+                self.admin.resource_url(delete_entry), delete_entry.object_repr
+            )
+            self.assertEqual(reverse.call_count, 1)
+
     def test_created_timezone(self):
         log_entry = self.obj.history.latest()
 
