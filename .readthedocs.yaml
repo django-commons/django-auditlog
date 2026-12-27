@@ -15,7 +15,10 @@ sphinx:
    configuration: docs/source/conf.py
 
 # Optionally build your docs in additional formats such as PDF and ePub
-formats: all
+# htmlzip is left out because Shibuya fails to build it when a toctree has a caption
+formats:
+  - pdf
+  - epub
 
 # Optional but recommended, declare the Python requirements required
 # to build your documentation
