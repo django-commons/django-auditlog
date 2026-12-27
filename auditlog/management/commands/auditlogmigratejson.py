@@ -1,5 +1,3 @@
-from math import ceil
-
 from django.conf import settings
 from django.core.management import CommandError, CommandParser
 from django.core.management.base import BaseCommand
@@ -116,9 +114,13 @@ class Command(BaseCommand):
         if not batch_size:
             return _apply_django_migration(logs)
 
+        # Invalid rows stay in get_logs(), so advance past every row attempted.
+        logs = logs.order_by("pk")
+        remaining = logs
         total_updated = 0
-        for _ in range(ceil(logs.count() / batch_size)):
-            total_updated += _apply_django_migration(self.get_logs()[:batch_size])
+        while batch := list(remaining[:batch_size]):
+            total_updated += _apply_django_migration(batch)
+            remaining = logs.filter(pk__gt=batch[-1].pk)
         return total_updated
 
     def migrate_using_sql(self, database):

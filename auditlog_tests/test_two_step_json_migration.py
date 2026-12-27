@@ -111,6 +111,23 @@ class AuditlogMigrateJsonTest(TestCase):
         self.assertIsNotNone(log_entry_1.changes)
         self.assertIsNotNone(log_entry_2.changes)
 
+    def test_batched_migration_continues_after_invalid_json(self):
+        first = self.make_logentry()
+        invalid = self.make_logentry()
+        invalid.changes_text = "not json"
+        invalid.save()
+        last = self.make_logentry()
+
+        outbuf, errbuf = self.call_command("-b=1")
+
+        for entry in (first, last):
+            entry.refresh_from_db()
+            self.assertEqual(entry.changes, json.loads(entry.changes_text))
+        invalid.refresh_from_db()
+        self.assertIsNone(invalid.changes)
+        self.assertEqual(errbuf.count(str([invalid.pk])), 1)
+        self.assertIn("Updated 2 records", outbuf)
+
     def test_using_django_batched_call_count(self):
         """
         This is split into a different test because I couldn't figure out how to properly patch bulk_update.

@@ -8,6 +8,7 @@
 
 #### Fixes
 
+- Continue migrating later batches when `auditlogmigratejson` encounters invalid JSON ([#667](https://github.com/django-commons/django-auditlog/issues/667))
 - Handle non-integer `resource_type` values in the admin filter instead of returning HTTP 500 ([#844](https://github.com/django-commons/django-auditlog/pull/844))
 
 ## 3.4.3 (2026-12-13)
