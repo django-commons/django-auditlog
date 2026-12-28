@@ -163,36 +163,65 @@ def _create_log_entry(
             raise error
 
 
-def make_log_m2m_changes(field_name):
+def make_log_m2m_changes(field_name, registered_reverse=False):
     """Return a handler for m2m_changed with field_name enclosed."""
 
     @check_disable
-    def log_m2m_changes(signal, action, **kwargs):
+    def log_m2m_changes(
+        signal, sender, action, instance, model, reverse, pk_set, using, **kwargs
+    ):
         """Handle m2m_changed and call LogEntry.objects.log_m2m_changes as needed."""
-        if action not in ["post_add", "post_clear", "post_remove"]:
+        operation = "add" if action == "post_add" else "delete"
+        if reverse != registered_reverse:
+            # The signal instance is the related object. Find the owners before
+            # removal, as clear supplies no IDs and remove can include nonmembers.
+            if action not in ("post_add", "pre_remove", "pre_clear"):
+                return
+            descriptor = getattr(model, field_name, None)
+            # A through table can be shared by different model fields.
+            if getattr(descriptor, "through", None) is not sender:
+                return
+            field = descriptor.field
+            owner_field = field.m2m_field_name()
+            related_field = field.m2m_reverse_field_name()
+            if registered_reverse:
+                owner_field, related_field = related_field, owner_field
+            owner_key = sender._meta.get_field(owner_field).target_field.attname
+
+            if action == "post_add":
+                owners = _get_manager_from_settings(model).using(using)
+            else:
+                # Both default managers limit the links Django can delete.
+                links = sender._default_manager.using(using)
+                links = links.filter(**{related_field: instance})
+                owners = model._default_manager.using(using)
+                owners = owners.filter(
+                    **{f"{owner_key}__in": links.values(owner_field)}
+                )
+            if pk_set is not None:
+                owners = owners.filter(**{f"{owner_key}__in": pk_set})
+
+            related = _get_manager_from_settings(type(instance)).using(using)
+            changed_queryset = related.filter(pk=instance.pk)
+            LogEntry = get_logentry_model()
+            for owner in owners:
+                LogEntry.objects.log_m2m_changes(
+                    changed_queryset, owner, operation, field_name
+                )
+            return
+
+        if action not in ("post_add", "post_clear", "post_remove"):
             return
         LogEntry = get_logentry_model()
-
-        model_manager = _get_manager_from_settings(kwargs["model"])
+        model_manager = _get_manager_from_settings(model)
 
         if action == "post_clear":
             changed_queryset = model_manager.all()
         else:
-            changed_queryset = model_manager.filter(pk__in=kwargs["pk_set"])
+            changed_queryset = model_manager.filter(pk__in=pk_set)
 
-        if action in ["post_add"]:
-            LogEntry.objects.log_m2m_changes(
-                changed_queryset,
-                kwargs["instance"],
-                "add",
-                field_name,
-            )
-        elif action in ["post_remove", "post_clear"]:
-            LogEntry.objects.log_m2m_changes(
-                changed_queryset,
-                kwargs["instance"],
-                "delete",
-                field_name,
-            )
+        LogEntry.objects.log_m2m_changes(
+            changed_queryset, instance, operation, field_name
+        )
 
     return log_m2m_changes
