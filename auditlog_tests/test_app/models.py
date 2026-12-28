@@ -298,6 +298,32 @@ class ChoicesFieldModel(models.Model):
     history = AuditlogHistoryField(delete_related=True)
 
 
+class TicketModel(models.Model):
+    """
+    A model with choices whose keys are digits and choices that are grouped.
+    This model is used to test the changes_display_dict method.
+    """
+
+    PRIORITY_CHOICES = (
+        ("1", "High"),
+        ("2", "Normal"),
+        ("3", "Low"),
+    )
+
+    STATUS_CHOICES = (
+        ("Active", (("new", "New"), ("open", "In progress"))),
+        ("Finished", (("done", "Done"),)),
+    )
+
+    priority = models.CharField(max_length=1, choices=PRIORITY_CHOICES, null=True)
+    status = models.CharField(max_length=4, choices=STATUS_CHOICES, default="new")
+    allowed_priorities = models.CharField(
+        max_length=255, choices=PRIORITY_CHOICES, null=True
+    )
+
+    history = AuditlogHistoryField(delete_related=True)
+
+
 class CharfieldTextfieldModel(models.Model):
     """
     A model with a max length CharField and a Textfield.
@@ -332,6 +358,10 @@ if settings.TEST_DB_BACKEND == "postgresql":
 
         arrayfield = ArrayField(
             models.CharField(max_length=1, choices=STATUS_CHOICES), size=3
+        )
+        statuses = ArrayField(
+            models.CharField(max_length=4, choices=TicketModel.STATUS_CHOICES),
+            null=True,
         )
 
         history = AuditlogHistoryField(delete_related=True)
@@ -501,6 +531,7 @@ auditlog.register(SimpleMappingModel, mapping_fields={"sku": "Product No."})
 auditlog.register(AdditionalDataIncludedModel)
 auditlog.register(DateTimeFieldModel)
 auditlog.register(ChoicesFieldModel)
+auditlog.register(TicketModel)
 auditlog.register(CharfieldTextfieldModel)
 if settings.TEST_DB_BACKEND == "postgresql":
     auditlog.register(PostgresArrayFieldModel)

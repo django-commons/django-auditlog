@@ -49,3 +49,11 @@ class PostgresArrayFieldModelTest(TestCase):
             "Green",
             msg="The human readable text 'Green' is displayed.",
         )
+
+    def test_changes_display_dict_arrayfield_grouped_choices(self):
+        self.obj.statuses = ["new", "done"]
+        self.obj.save()
+        self.assertEqual(
+            self.obj.history.latest().changes_display_dict["statuses"][1],
+            "New, Done",
+        )
