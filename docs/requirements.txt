@@ -1,6 +1,8 @@
 # Docs requirements
 django>=4.2,<4.3
 sphinx
-sphinx_rtd_theme
+shibuya
+sphinx-copybutton
+myst-parser
 psycopg2-binary
 mysqlclient==2.2.5
