@@ -3177,6 +3177,61 @@ class MultiDatabaseUpdateTest(TestCase):
         self.assertLogged(obj, LogEntry.Action.UPDATE, "text", ["old", "new"])
 
 
+class MultiDatabaseM2MTest(TestCase):
+    """Related objects are looked up in the database where the relation changed."""
+
+    databases = {"default", "other"}
+    pk = 1000
+
+    def setUp(self):
+        with disable_auditlog():
+            self.obj = SecretM2MModel.objects.using("other").create(name="Owner")
+            self.related = SwappedManagerModel.objects.using("other").create(
+                pk=self.pk, name="Related"
+            )
+
+    def create_same_pk_in_default(self):
+        with disable_auditlog():
+            SwappedManagerModel.objects.using("default").create(
+                pk=self.pk, name="Unrelated"
+            )
+
+    def assertLogged(self, operation):
+        """Assert that there is exactly one log entry, naming the related object."""
+        entry = LogEntry.objects.get_for_object(self.obj).get()
+        self.assertEqual(
+            entry.changes_dict["m2m_related"],
+            {"type": "m2m", "operation": operation, "objects": ["Related"]},
+        )
+
+    def test_add(self):
+        self.obj.m2m_related.add(self.related)
+
+        self.assertLogged("add")
+
+    def test_add_with_same_pk_in_default_database(self):
+        self.create_same_pk_in_default()
+        self.obj.m2m_related.add(self.related)
+
+        self.assertLogged("add")
+
+    def test_remove_with_same_pk_in_default_database(self):
+        self.create_same_pk_in_default()
+        with disable_auditlog():
+            self.obj.m2m_related.add(self.related)
+        self.obj.m2m_related.remove(self.related)
+
+        self.assertLogged("delete")
+
+    def test_clear_with_same_pk_in_default_database(self):
+        self.create_same_pk_in_default()
+        with disable_auditlog():
+            self.obj.m2m_related.add(self.related)
+        self.obj.m2m_related.clear()
+
+        self.assertLogged("delete")
+
+
 class BaseManagerSettingTest(TestCase):
     """
     If the AUDITLOG_USE_BASE_MANAGER setting is enabled, "secret" objects
