@@ -483,6 +483,12 @@ class NullableFieldModel(models.Model):
     history = AuditlogHistoryField(delete_related=True)
 
 
+class BinaryFieldModel(models.Model):
+    data = models.BinaryField(null=True, blank=True, editable=True)
+
+    history = AuditlogHistoryField(delete_related=True)
+
+
 auditlog.register(AltPrimaryKeyModel)
 auditlog.register(UUIDPrimaryKeyModel)
 auditlog.register(ModelPrimaryKeyModel)
@@ -530,3 +536,4 @@ auditlog.register(
     mask_callable="auditlog_tests.test_app.mask.custom_mask_str",
 )
 auditlog.register(NullableFieldModel)
+auditlog.register(BinaryFieldModel)
