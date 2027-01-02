@@ -1,0 +1,192 @@
+# Django Auditlog Spanish Translation
+# Copyright (C) 2025 Django Auditlog Contributors
+# This file is distributed under the same license as the django-auditlog package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-auditlog\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-07-08 10:18+0200\n"
+"PO-Revision-Date: 2026-11-25 01:30+0000\n"
+"Last-Translator: sniwas\n"
+"Language-Team: Spanish <es@li.org>\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: admin.py mixins.py
+msgid "Changes"
+msgstr "Cambios"
+
+#: apps.py mixins.py templates/auditlog/object_history.html
+msgid "Audit log"
+msgstr "Registro de auditoría"
+
+#: filters.py
+msgid "Resource Type"
+msgstr "Tipo de recurso"
+
+#: filters.py models.py
+msgid "Correlation ID"
+msgstr "ID de correlación"
+
+#: mixins.py
+msgid "Click to filter by records with this correlation id"
+msgstr "Haga clic para filtrar los registros con este ID de correlación"
+
+#: mixins.py
+msgid "Created"
+msgstr "Creado"
+
+#: mixins.py
+msgid "User"
+msgstr "Usuario"
+
+#: mixins.py
+msgid "Resource"
+msgstr "Recurso"
+
+#: mixins.py
+#, python-format
+msgid "Audit log: %s"
+msgstr "Registro de auditoría: %s"
+
+#: mixins.py
+msgid "View"
+msgstr "Ver"
+
+#: models.py
+msgid "create"
+msgstr "creación"
+
+#: models.py
+msgid "update"
+msgstr "actualización"
+
+#: models.py
+msgid "delete"
+msgstr "eliminación"
+
+#: models.py
+msgid "access"
+msgstr "acceso"
+
+#: models.py
+msgid "content type"
+msgstr "tipo de contenido"
+
+#: models.py
+msgid "object pk"
+msgstr "PK del objeto"
+
+#: models.py
+msgid "object id"
+msgstr "ID del objeto"
+
+#: models.py
+msgid "object representation"
+msgstr "representación del objeto"
+
+#: models.py
+msgid "action"
+msgstr "acción"
+
+#: models.py
+msgid "change message"
+msgstr "mensaje de cambio"
+
+#: models.py
+msgid "actor"
+msgstr "actor"
+
+#: models.py
+msgid "remote address"
+msgstr "dirección remota"
+
+#: models.py
+msgid "remote port"
+msgstr "puerto remoto"
+
+#: models.py
+msgid "timestamp"
+msgstr "marca de tiempo"
+
+#: models.py
+msgid "additional data"
+msgstr "datos adicionales"
+
+#: models.py
+msgid "actor email"
+msgstr "correo electrónico del actor"
+
+#: models.py
+msgid "log entry"
+msgstr "entrada de registro"
+
+#: models.py
+msgid "log entries"
+msgstr "entradas de registro"
+
+#: models.py
+msgid "Created {repr:s}"
+msgstr "Se creó {repr:s}"
+
+#: models.py
+msgid "Updated {repr:s}"
+msgstr "Se actualizó {repr:s}"
+
+#: models.py
+msgid "Deleted {repr:s}"
+msgstr "Se eliminó {repr:s}"
+
+#: models.py
+msgid "Logged {repr:s}"
+msgstr "Se registró {repr:s}"
+
+#: render.py
+msgid "Field"
+msgstr "Campo"
+
+#: render.py
+msgid "From"
+msgstr "De"
+
+#: render.py
+msgid "To"
+msgstr "A"
+
+#: render.py
+msgid "Relationship"
+msgstr "Relación"
+
+#: render.py
+msgid "Action"
+msgstr "Acción"
+
+#: render.py
+msgid "Objects"
+msgstr "Objetos"
+
+#: templates/auditlog/entry_detail.html
+msgid "system"
+msgstr "sistema"
+
+#: templates/auditlog/entry_detail.html
+msgid "No field changes"
+msgstr "No hay cambios en los campos"
+
+#: templates/auditlog/object_history.html
+msgid "Home"
+msgstr "Inicio"
+
+#: templates/auditlog/object_history.html
+msgid "No log entries found."
+msgstr "No se encontraron entradas de registro."
+
+#: templates/auditlog/pagination.html
+msgid "entry"
+msgid_plural "entries"
+msgstr[0] "entrada"
+msgstr[1] "entradas"
