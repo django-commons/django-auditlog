@@ -18,4 +18,6 @@ To avoid this, follow these steps:
 
 2. Upgrade the package. Your app will now start storing new records as JSON, but the old records will accessible via ``LogEntry.changes_text``.
 3. Use the newly added ``auditlogmigratejson`` command to migrate your records. Run ``django-admin auditlogmigratejson --help`` to get more information.
+   When using Django batches, the command reports entries with invalid JSON and continues with later entries.
+   Correct the reported entries and rerun the command before completing the upgrade.
 4. Once all records are migrated, remove the variables listed above, or set their values to ``False``.
