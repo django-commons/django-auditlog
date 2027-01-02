@@ -1,5 +1,47 @@
+[build-system]
+requires = ["setuptools>=80", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "django-auditlog"
+dynamic = ["version"]
+description = "Audit log app for Django"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Jan-Jelle Kester" }]
+maintainers = [{ name = "Youngkwang Yang", email = "me@youngkwang.dev" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Framework :: Django",
+    "Framework :: Django :: 4.2",
+    "Framework :: Django :: 5.0",
+    "Framework :: Django :: 5.1",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
+]
+dependencies = ["Django>=4.2", "python-dateutil>=2.7.0"]
+
+[project.urls]
+Homepage = "https://github.com/django-commons/django-auditlog"
+Documentation = "https://django-auditlog.readthedocs.io"
+Source = "https://github.com/django-commons/django-auditlog"
+Tracker = "https://github.com/django-commons/django-auditlog/issues"
+
+[tool.setuptools.packages.find]
+include = ["auditlog", "auditlog.*"]
+
+[tool.setuptools_scm]
+version_scheme = "post-release"
+
 [tool.black]
-target-version = ["py39"]
+target-version = ["py310"]
 
 [tool.isort]
 profile = "black"
