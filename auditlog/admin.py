@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.utils.translation import gettext_lazy as _
 
 from auditlog import get_logentry_model
+from auditlog.conf import settings
 from auditlog.filters import CIDFilter, ResourceTypeFilter
 from auditlog.mixins import LogEntryAdminMixin
 
@@ -37,6 +38,11 @@ class LogEntryAdmin(admin.ModelAdmin, LogEntryAdminMixin):
         (None, {"fields": ["created", "user_url", "resource_url", "cid"]}),
         (_("Changes"), {"fields": ["action", "msg"]}),
     ]
+
+    def get_search_fields(self, request):
+        if settings.AUDITLOG_ADMIN_SEARCH_FIELDS is not None:
+            return settings.AUDITLOG_ADMIN_SEARCH_FIELDS
+        return super().get_search_fields(request)
 
     def has_add_permission(self, request):
         return False

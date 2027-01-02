@@ -76,3 +76,9 @@ settings.AUDITLOG_USE_BASE_MANAGER = getattr(
 settings.AUDITLOG_USE_FK_STRING_REPRESENTATION = getattr(
     settings, "AUDITLOG_USE_FK_STRING_REPRESENTATION", False
 )
+
+# Fields searched by the LogEntry admin. None keeps the built-in defaults,
+# an empty list disables the admin search box.
+settings.AUDITLOG_ADMIN_SEARCH_FIELDS = getattr(
+    settings, "AUDITLOG_ADMIN_SEARCH_FIELDS", None
+)

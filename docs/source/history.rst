@@ -110,6 +110,8 @@ Django Admin integration
 When ``auditlog`` is added to your ``INSTALLED_APPS`` setting a customized admin class is active providing an enhanced
 Django Admin interface for log entries.
 
+Use :confval:`AUDITLOG_ADMIN_SEARCH_FIELDS` to change the fields the admin searches, or to disable the search.
+
 Audit log history view
 **********************
 

@@ -281,6 +281,31 @@ Log entries
 
    .. versionadded:: 3.1.0
 
+Admin
+-----
+
+.. confval:: AUDITLOG_ADMIN_SEARCH_FIELDS
+   :type: ``list``, ``tuple``, or ``None``
+   :default: ``None``
+
+   The fields searched by the log entry admin. With ``None``, the admin searches ``timestamp``, ``object_repr``,
+   ``changes`` and the actor's first name, last name and username. These are ``LIKE '%...%'`` lookups that can't use
+   an index, so on a large log entry table every search scans the whole table.
+
+   Set this to a list of fields to search only those, or to an empty list to remove the search box:
+
+   .. code-block:: python
+
+       AUDITLOG_ADMIN_SEARCH_FIELDS = ["object_repr", "=object_pk"]
+
+       # or disable search completely
+       AUDITLOG_ADMIN_SEARCH_FIELDS = []
+
+   The values use Django's ``search_fields`` syntax, so prefixes such as ``=`` (exact match) and ``^`` (starts with)
+   work.
+
+   .. versionadded:: 3.5.0
+
 Upgrade from version 2
 ----------------------
 
