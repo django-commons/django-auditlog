@@ -36,6 +36,7 @@ from test_app.models import (
     AdditionalDataIncludedModel,
     AltPrimaryKeyModel,
     AutoManyRelatedModel,
+    BinaryFieldModel,
     CharfieldTextfieldModel,
     ChoicesFieldModel,
     CustomMaskModel,
@@ -1402,7 +1403,7 @@ class RegisterModelSettingsTest(TestCase):
 
         self.assertTrue(self.test_auditlog.contains(SimpleExcludeModel))
         self.assertTrue(self.test_auditlog.contains(ChoicesFieldModel))
-        self.assertEqual(len(self.test_auditlog.get_models()), 36)
+        self.assertEqual(len(self.test_auditlog.get_models()), 37)
 
     def test_register_models_register_model_with_attrs(self):
         self.test_auditlog._register_models(
@@ -2332,6 +2333,35 @@ class ModelInstanceDiffTest(TestCase):
                     '{"code": "17", "date": "2023-01-01", "description": "second"}',
                 )
             },
+        )
+
+    def test_diff_models_with_binary_fields(self):
+        first = BinaryFieldModel.objects.create(data=b"\x80\xff\x00")
+        first.refresh_from_db()
+        first.data = b"\x01\x02\x03"
+        first.save()
+
+        logs = list(first.history.order_by("id"))
+        self.assertEqual(len(logs), 2)
+        self.assertEqual(logs[0].changes_dict["data"], ["None", "gP8A"])
+        self.assertEqual(logs[1].changes_dict["data"], ["gP8A", "AQID"])
+
+        # Identical content stored as memoryview vs bytes produces no diff.
+        mem_instance = BinaryFieldModel(id=first.id, data=memoryview(b"\x01\x02\x03"))
+        self.assertIsNone(model_instance_diff(first, mem_instance, ["data"]))
+
+        # JSON changes mode also serializes binary values cleanly.
+        other = BinaryFieldModel(id=first.id, data=b"\xfe\xed")
+        json_diff = model_instance_diff(
+            first, other, ["data"], use_json_for_changes=True
+        )
+        self.assertEqual(json_diff, {"data": ("AQID", "/u0=")})
+
+        # Nullable binary field works for both string and JSON modes.
+        empty = BinaryFieldModel.objects.create(data=None)
+        self.assertEqual(
+            model_instance_diff(empty, other, ["data"], use_json_for_changes=True),
+            {"data": (None, "/u0=")},
         )
 
 

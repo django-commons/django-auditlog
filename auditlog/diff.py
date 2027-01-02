@@ -1,10 +1,18 @@
+import base64
 import json
 from collections.abc import Callable
 from datetime import timezone
 
 from django.conf import settings
 from django.core.exceptions import FieldDoesNotExist, ObjectDoesNotExist
-from django.db.models import NOT_PROVIDED, DateTimeField, ForeignKey, JSONField, Model
+from django.db.models import (
+    NOT_PROVIDED,
+    BinaryField,
+    DateTimeField,
+    ForeignKey,
+    JSONField,
+    Model,
+)
 from django.utils import timezone as django_timezone
 from django.utils.encoding import smart_str
 from django.utils.module_loading import import_string
@@ -53,6 +61,12 @@ def get_fields_in_model(instance):
     return [f for f in instance._meta.get_fields() if track_field(f)]
 
 
+def _encode_binary_value(value):
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return base64.b64encode(bytes(value)).decode("ascii")
+    return value
+
+
 def get_field_value(obj, field, use_json_for_changes=False):
     """
     Gets the value of a given model instance field.
@@ -82,6 +96,9 @@ def get_field_value(obj, field, use_json_for_changes=False):
         elif callable(default):
             default = default()
 
+        if isinstance(field, BinaryField):
+            default = _encode_binary_value(default)
+
         return smart_str(default) if not use_json_for_changes else default
 
     try:
@@ -99,6 +116,10 @@ def get_field_value(obj, field, use_json_for_changes=False):
                 and not django_timezone.is_naive(value)
             ):
                 value = django_timezone.make_naive(value, timezone=timezone.utc)
+        elif isinstance(field, BinaryField):
+            value = _encode_binary_value(getattr(obj, field.name))
+            if not use_json_for_changes:
+                value = smart_str(value)
         elif isinstance(field, JSONField):
             value = field.to_python(getattr(obj, field.name))
             if not use_json_for_changes:
