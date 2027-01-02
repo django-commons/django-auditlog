@@ -9,6 +9,7 @@
 
 ### Fixes
 
+- Nested `set_actor` / `set_extra_data` no longer leak `pre_save` receivers or overwrite the outer context ([#846](https://github.com/django-commons/django-auditlog/issues/846))
 - Handle non-integer `resource_type` values in the admin filter instead of returning HTTP 500 ([#844](https://github.com/django-commons/django-auditlog/pull/844))
 - Fix `NodeNotFoundError` when `contenttypes` migrations are disabled via `MIGRATION_MODULES` ([#868](https://github.com/django-commons/django-auditlog/pull/868))
 - Include serialized data on many-to-many changes when serialization is enabled ([#875](https://github.com/django-commons/django-auditlog/pull/875))
