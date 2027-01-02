@@ -58,11 +58,7 @@ class LogEntryManager(models.Manager):
                 "content_type", ContentType.objects.get_for_model(instance)
             )
             kwargs.setdefault("object_pk", pk)
-            try:
-                object_repr = smart_str(instance)
-            except ObjectDoesNotExist:
-                object_repr = DEFAULT_OBJECT_REPR
-            kwargs.setdefault("object_repr", object_repr)
+            kwargs.setdefault("object_repr", self._get_object_repr(instance))
             kwargs.setdefault(
                 "serialized_data", self._get_serialized_data_or_none(instance)
             )
@@ -104,11 +100,7 @@ class LogEntryManager(models.Manager):
                 "content_type", ContentType.objects.get_for_model(instance)
             )
             kwargs.setdefault("object_pk", pk)
-            try:
-                object_repr = smart_str(instance)
-            except ObjectDoesNotExist:
-                object_repr = DEFAULT_OBJECT_REPR
-            kwargs.setdefault("object_repr", object_repr)
+            kwargs.setdefault("object_repr", self._get_object_repr(instance))
             kwargs.setdefault("action", LogEntry.Action.UPDATE)
 
             if isinstance(pk, int):
@@ -223,6 +215,26 @@ class LogEntryManager(models.Manager):
         # Should be guaranteed as we used `attname` above, not `name`.
         assert not isinstance(pk, models.Model)
         return pk
+
+    def _get_object_repr(self, instance) -> str:
+        from auditlog.registry import auditlog
+
+        object_repr_field = None
+        if auditlog.contains(instance.__class__):
+            object_repr_field = auditlog.get_model_fields(instance.__class__).get(
+                "object_repr_field"
+            )
+
+        try:
+            if object_repr_field:
+                return smart_str(getattr(instance, object_repr_field))
+            return smart_str(instance)
+        except ObjectDoesNotExist:
+            return DEFAULT_OBJECT_REPR
+        except Exception:
+            if object_repr_field:
+                return DEFAULT_OBJECT_REPR
+            raise
 
     def _get_serialized_data_or_none(self, instance):
         from auditlog.registry import auditlog

@@ -6,6 +6,7 @@
 
 - Add a CI check for changelog updates, with a `skip-changelog` label to opt out ([#837](https://github.com/django-commons/django-auditlog/pull/837))
 - Restructure the documentation and switch to the Shibuya theme ([#884](https://github.com/django-commons/django-auditlog/pull/884))
+- Add `object_repr_field` option to `auditlog.register()` to customize `LogEntry.object_repr` ([#877](https://github.com/django-commons/django-auditlog/pull/877))
 
 ### Fixes
 
