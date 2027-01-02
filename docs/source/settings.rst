@@ -300,6 +300,23 @@ Upgrade from version 2
 
    .. versionadded:: 3.0.0
 
+Admin
+-----
+
+.. confval:: AUDITLOG_DISABLE_ADMIN_REGISTER
+   :type: ``bool``
+   :default: ``False``
+
+   By default, ``auditlog`` automatically registers ``LogEntry`` with
+   ``LogEntryAdmin`` in Django's default admin site. Set
+   ``AUDITLOG_DISABLE_ADMIN_REGISTER`` to ``True`` to disable automatic
+   registration (for example, when registering a custom admin class or using a
+   custom ``LogEntry`` model with a composite primary key).
+
+   .. code-block:: python
+
+       AUDITLOG_DISABLE_ADMIN_REGISTER = True
+
 Management commands
 -------------------
 
