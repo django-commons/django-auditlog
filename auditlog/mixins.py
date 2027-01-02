@@ -48,6 +48,8 @@ class LogEntryAdminMixin:
 
     @admin.display(description=_("Resource"))
     def resource_url(self, obj):
+        if obj.action == LogEntry.Action.DELETE:
+            return obj.object_repr
         app_label, model = obj.content_type.app_label, obj.content_type.model
         viewname = f"admin:{app_label}_{model}_change"
         try:
