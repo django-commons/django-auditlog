@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: "17 0 * * MON"
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -20,10 +23,12 @@ jobs:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Python and dependencies
-        uses: ./.github/actions/setup-python-deps
+        uses: $/.github/actions/setup-python-deps
         with:
           python-version: ${{ matrix.python-version }}
           cache-key-prefix: sqlite3
@@ -34,7 +39,7 @@ jobs:
         run: tox -v
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           name: SQLite • Python ${{ matrix.python-version }}
 
@@ -60,10 +65,12 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Python and dependencies
-        uses: ./.github/actions/setup-python-deps
+        uses: $/.github/actions/setup-python-deps
         with:
           python-version: ${{ matrix.python-version }}
           cache-key-prefix: postgresql
@@ -80,7 +87,7 @@ jobs:
         run: tox -v
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           name: PostgreSQL • Python ${{ matrix.python-version }}
 
@@ -107,7 +114,9 @@ jobs:
           --health-timeout=5s
           --health-retries=20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install MySQL client libraries
         run: |
@@ -115,7 +124,7 @@ jobs:
           sudo apt-get install -y libmysqlclient-dev pkg-config mysql-client
 
       - name: Setup Python and dependencies
-        uses: ./.github/actions/setup-python-deps
+        uses: $/.github/actions/setup-python-deps
         with:
           python-version: ${{ matrix.python-version }}
           cache-key-prefix: mysql
@@ -131,7 +140,7 @@ jobs:
         run: tox -v
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           name: MySQL • Python ${{ matrix.python-version }}
 
