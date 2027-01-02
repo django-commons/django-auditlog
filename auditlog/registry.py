@@ -29,7 +29,12 @@ class AuditlogModelRegistry:
     A registry that keeps track of the models that use Auditlog to track changes.
     """
 
-    DEFAULT_EXCLUDE_MODELS = (settings.AUDITLOG_LOGENTRY_MODEL, "admin.LogEntry")
+    DEFAULT_EXCLUDE_MODELS = (
+        settings.AUDITLOG_LOGENTRY_MODEL,
+        "admin.LogEntry",
+        # Its primary key is the session key, which can be used to hijack the session.
+        "sessions.Session",
+    )
 
     def __init__(
         self,

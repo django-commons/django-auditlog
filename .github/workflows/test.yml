@@ -1,6 +1,15 @@
 name: Test
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: "17 0 * * MON"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test-sqlite:
@@ -125,3 +134,13 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           name: MySQL • Python ${{ matrix.python-version }}
+
+  tests-passed:
+    name: Tests passed
+    if: always()
+    needs: [test-sqlite, test-postgres, test-mysql]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}
