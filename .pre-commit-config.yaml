@@ -27,3 +27,9 @@ repos:
     hooks:
     - id: django-upgrade
       args: [--target-version, "4.2"]
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.34.0
+    hooks:
+      - id: zizmor
+        language_version: python3.14
+        files: ^\.github/
