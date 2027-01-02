@@ -12,10 +12,12 @@ from dateutil.tz import gettz
 from django import VERSION as DJANGO_VERSION
 from django.apps import apps
 from django.conf import settings
+from django.contrib.admin.options import IncorrectLookupParameters
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser, User
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.sessions.models import Session
 from django.core import management
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
@@ -70,6 +72,7 @@ from auditlog.admin import LogEntryAdmin
 from auditlog.cid import get_cid
 from auditlog.context import disable_auditlog, set_actor, set_extra_data
 from auditlog.diff import mask_str, model_instance_diff
+from auditlog.filters import ResourceTypeFilter
 from auditlog.middleware import AuditlogMiddleware
 from auditlog.models import DEFAULT_OBJECT_REPR
 from auditlog.registry import AuditlogModelRegistry, AuditLogRegistrationError, auditlog
@@ -1370,7 +1373,7 @@ class RegisterModelSettingsTest(TestCase):
 
     def test_get_exclude_models(self):
         # By default it returns DEFAULT_EXCLUDE_MODELS
-        self.assertEqual(len(self.test_auditlog._get_exclude_models(())), 2)
+        self.assertEqual(len(self.test_auditlog._get_exclude_models(())), 3)
 
         # Exclude just one model
         self.assertTrue(
@@ -1638,6 +1641,21 @@ class RegisterModelSettingsTest(TestCase):
         self.assertFalse(self.test_auditlog.contains(SimpleNonManagedModel))
 
     @override_settings(AUDITLOG_INCLUDE_ALL_MODELS=True)
+    def test_register_from_settings_register_all_models_excluding_session_model(self):
+        self.test_auditlog.register_from_settings()
+
+        self.assertFalse(self.test_auditlog.contains(Session))
+
+    @override_settings(
+        AUDITLOG_INCLUDE_ALL_MODELS=True,
+        AUDITLOG_INCLUDE_TRACKING_MODELS=("sessions.Session",),
+    )
+    def test_register_from_settings_register_session_model_explicitly(self):
+        self.test_auditlog.register_from_settings()
+
+        self.assertTrue(self.test_auditlog.contains(Session))
+
+    @override_settings(AUDITLOG_INCLUDE_ALL_MODELS=True)
     def test_register_from_settings_register_all_models_and_figure_out_m2m_fields(self):
         self.test_auditlog.register_from_settings()
 
@@ -1855,6 +1873,45 @@ class AdminPanelTest(TestCase):
 
         self.assertTrue(self.admin.has_delete_permission(delete_object_request, log))
         self.assertFalse(self.admin.has_delete_permission(delete_log_request, log))
+
+    def _list_filter_params(self, request):
+        # Match ChangeList: Django 5.0+ uses lists(), 4.2 uses items() strings.
+        # QueryDict.pop() returns a list; Django 4.2 SimpleListFilter stores that as-is.
+        if DJANGO_VERSION >= (5, 0):
+            return dict(request.GET.lists())
+        return dict(request.GET.items())
+
+    def test_resource_type_filter_invalid_value_raises_incorrect_lookup_parameters(
+        self,
+    ):
+        request = RequestFactory().get(
+            f"/{self.admin_path_prefix}/",
+            {"resource_type": "21X"},
+        )
+        request.user = self.user
+        resource_type_filter = ResourceTypeFilter(
+            request, self._list_filter_params(request), LogEntry, self.admin
+        )
+
+        with self.assertRaises(IncorrectLookupParameters):
+            resource_type_filter.queryset(request, LogEntry.objects.all())
+
+    def test_resource_type_filter_valid_value_filters_queryset(self):
+        SimpleExcludeModel.objects.create(label="other", text="other")
+        content_type_id = self.obj.history.latest().content_type_id
+        request = RequestFactory().get(
+            f"/{self.admin_path_prefix}/",
+            {"resource_type": str(content_type_id)},
+        )
+        request.user = self.user
+        resource_type_filter = ResourceTypeFilter(
+            request, self._list_filter_params(request), LogEntry, self.admin
+        )
+
+        result = resource_type_filter.queryset(request, LogEntry.objects.all())
+
+        self.assertEqual(result.count(), 1)
+        self.assertEqual(result.get().content_type_id, content_type_id)
 
 
 class DiffMsgTest(TestCase):
